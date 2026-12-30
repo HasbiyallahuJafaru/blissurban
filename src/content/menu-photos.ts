@@ -114,6 +114,28 @@ const DRINKS: Record<string, { file: string; tall: number }> = {
   Gulder: { file: "gulder-60cl", tall: 0.92 },
   "Big Stout": { file: "guinness-stout-60cl", tall: 0.92 },
   "Four Cousins": { file: "four-cousins-sweet-red-bottle", tall: 1 },
+  Water: { file: "eva-water-75cl", tall: 0.88 },
+  // Cut from the makers' pictures by scripts/drink-cuts.py.
+  Star: { file: "star", tall: 0.88 },
+  "Star Lite": { file: "star-lite", tall: 0.9 },
+  "Star Radler": { file: "star-radler", tall: 0.9 },
+  Goldberg: { file: "goldberg", tall: 0.92 },
+  Legend: { file: "legend", tall: 0.92 },
+  Life: { file: "life", tall: 0.92 },
+  Desperados: { file: "desperados", tall: 0.88 },
+  "Medium Stout": { file: "guinness-stout-60cl", tall: 0.8 },
+  "Maltina Can": { file: "maltina-can", tall: 0.46 },
+  "Maltina Plastic": { file: "maltina-plastic", tall: 0.7 },
+  Climax: { file: "climax", tall: 0.72 },
+  "Power Horse": { file: "power-horse", tall: 0.52 },
+  "Chivita Active": { file: "chivita-active", tall: 0.8 },
+  Exotic: { file: "chivita-exotic", tall: 0.78 },
+  Hollandia: { file: "hollandia", tall: 0.78 },
+  "Viju Wheat": { file: "viju-wheat", tall: 0.78 },
+  "Martinelli's Cider": { file: "martinellis-cider", tall: 0.98 },
+  "4th Street": { file: "4th-street", tall: 1 },
+  "William Lawson": { file: "william-lawson", tall: 0.95 },
+  "Remy Martin": { file: "remy-martin", tall: 0.95 },
 };
 
 export type MenuPhoto = Source & {

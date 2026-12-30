@@ -141,10 +141,18 @@ The layout comes from Eureka Hotel, recoloured in walnut, black marble and gold.
 - Pictures are matched to items by exact name in `src/content/menu-photos.ts`. A photo added in the Studio always wins, and
   renaming an item in the Studio drops its stand-in picture.
 - Under reduced motion the drinks stand still and nothing follows the scroll.
+- `scripts/drink-cuts.py` cuts drinks out of the makers' own pictures, the Nigerian pack where there is one. Those
+  pictures and names belong to the makers. The hotel's own photo of its stock, added in the Studio, replaces them.
+
+## Footer
+
+`FrontDesk` is the row of named icon buttons (Phosphor, light) above the copyright line. The full address or number is
+in each button's label. "Meet the developer" carries a gold coin, drawn in CSS 3D, that turns over once every seven
+seconds and shows its arrow when pointed at. It is still under reduced motion.
 
 ## Motion
 
-Almost none, on purpose, outside the home page, restaurant and lounge. Buttons travel 1px on press, eyelets and borders transition
+Almost none, on purpose, outside the home page, restaurant, lounge and the footer's coin. Buttons travel 1px on press, eyelets and borders transition
 colour on hover, and the whole set is disabled under `prefers-reduced-motion`. Nothing
 else animates on scroll and nothing blocks paint.
 

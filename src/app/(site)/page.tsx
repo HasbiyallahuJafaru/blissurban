@@ -6,11 +6,11 @@ import { HeroVideo } from "@/components/HeroVideo";
 import { HotelDrawing } from "@/components/HotelDrawing";
 import { JsonLd } from "@/components/JsonLd";
 import { Plate } from "@/components/Plate";
-import { CAR_LOCAL, LAUNDRY_LOCAL } from "@/content/stand-ins";
+import { CAR_LOCAL, LAUNDRY_LOCAL, RICE_LOCAL } from "@/content/stand-ins";
 import { ArrowRight, Eyebrow, Eyelet, Icon, PillLink, SectionHead } from "@/components/ui";
 import { onTable } from "@/content/menu-photos";
 import { getMenu, getRooms, getSettings } from "@/sanity/lib/fetch";
-import { imageUrl, unsplash } from "@/sanity/lib/image";
+import { imageUrl } from "@/sanity/lib/image";
 import { hotelSchema, MAP } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 /**
  * Everything the hotel sells, struck as one set of foil medallions.
  * `image` names the Sanity field with the hotel's own photograph, which wins.
- * `photo` is an Unsplash stand-in until there is one. The restaurant has no
+ * `local` stands in until there is one. The restaurant has no
  * `image`: the photograph in the Studio was taken off this page on request.
  */
 const SECTIONS = [
@@ -32,7 +32,6 @@ const SECTIONS = [
     note: "Six categories, from the Standard to the Classic Presidential.",
     offset: "lg:mt-0",
     image: "heroImage",
-    photo: undefined,
   },
   {
     href: "/restaurant",
@@ -40,7 +39,7 @@ const SECTIONS = [
     note: "Pepper soups and rice, sent up to your room.",
     offset: "lg:mt-14",
     image: undefined,
-    photo: "photo-1414235077428-338989a2e8c0",
+    local: RICE_LOCAL,
   },
   {
     href: "/lounge",
@@ -48,7 +47,6 @@ const SECTIONS = [
     note: "Somewhere to sit when the meetings are done.",
     offset: "lg:mt-5",
     image: "loungeImage",
-    photo: undefined,
   },
   {
     href: "/laundry",
@@ -197,10 +195,10 @@ export default async function HomePage() {
                 <div className="mx-auto aspect-square w-full max-w-72 overflow-hidden rounded-full border border-gold/40 p-1.5 transition duration-300 group-hover:border-gold/80">
                   <div className="size-full overflow-hidden rounded-full">
                     <Plate
-                      src={(s.image && imageUrl(settings[s.image], 700)) || ("local" in s ? s.local : s.photo ? unsplash(s.photo, 700) : null)}
+                      src={(s.image && imageUrl(settings[s.image], 700)) || ("local" in s ? s.local : null)}
                       alt={s.label}
                       seed={s.label}
-                      className={"local" in s && !settings[s.image] ? "object-right" : ""}
+                      className={"local" in s && s.image && !settings[s.image] ? "object-right" : ""}
                       sizes="(min-width: 1024px) 18rem, (min-width: 640px) 30vw, 45vw"
                     />
                   </div>
