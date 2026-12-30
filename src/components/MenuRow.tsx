@@ -12,15 +12,19 @@ export function MenuRow({ item, orderable }: { item: MenuItem; orderable: boolea
   return (
     <li className="rule-ink flex items-start gap-3 py-6 first:border-t-0 first:pt-0 sm:gap-5">
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-          <h3 className="display text-[1.15rem] leading-tight text-ink">{item.name}</h3>
-          {item.tags?.map((t) => (
-            <Tag key={t}>{t}</Tag>
-          ))}
+        <div className="clearing w-fit">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+            <h3 className="display text-[1.15rem] leading-tight text-ink">{item.name}</h3>
+            {item.tags?.map((t) => (
+              <Tag key={t}>{t}</Tag>
+            ))}
+          </div>
+          {item.description ? (
+            <p className="mt-2 max-w-md text-[0.85rem] leading-[1.7] text-ink-2">
+              {item.description}
+            </p>
+          ) : null}
         </div>
-        {item.description ? (
-          <p className="mt-2 max-w-md text-[0.85rem] leading-[1.7] text-ink-2">{item.description}</p>
-        ) : null}
       </div>
 
       {/* leader, the way a printed menu carries the eye to the price */}
@@ -32,7 +36,7 @@ export function MenuRow({ item, orderable }: { item: MenuItem; orderable: boolea
       {/* the price column is only pinned from sm up; on a phone those 96px
           come off the dish name, which has nowhere else to go */}
       <p
-        className={`tabular display mt-0.5 shrink-0 text-right text-ink sm:w-24 ${
+        className={`clearing tabular display mt-0.5 shrink-0 text-right text-ink sm:w-24 ${
           item.onRequest ? "text-[0.8rem] leading-6 text-ink-2" : "text-[1.15rem]"
         }`}
       >
@@ -42,7 +46,11 @@ export function MenuRow({ item, orderable }: { item: MenuItem; orderable: boolea
       {/* the spacer keeps an "On request" row's price in the same column as
           every priced row above it */}
       {orderable ? (
-        item.onRequest ? <div aria-hidden className="w-20 shrink-0" /> : <AddToCart item={item} />
+        item.onRequest ? (
+          <div aria-hidden className="w-20 shrink-0" />
+        ) : (
+          <AddToCart item={item} />
+        )
       ) : null}
     </li>
   );

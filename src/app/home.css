@@ -1,0 +1,128 @@
+/* The home page: the sentence that lights up, and the drawing of the hotel. */
+@layer components {
+  .hotel {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+
+    & path,
+    & rect,
+    & circle {
+      vector-effect: non-scaling-stroke;
+    }
+    & .shell {
+      stroke: color-mix(in srgb, var(--color-ink) 34%, transparent);
+    }
+    & text {
+      fill: var(--color-ink-2);
+      stroke: none;
+      font-size: 24px;
+    }
+    & .part {
+      stroke: color-mix(in srgb, var(--color-ink) 34%, transparent);
+      transition: stroke 400ms ease;
+    }
+    & .part[data-lit] {
+      stroke: var(--color-gold-bright);
+    }
+    & .fill {
+      fill: var(--color-gold);
+      fill-opacity: 0;
+      transition: fill-opacity 400ms ease;
+    }
+    & .part[data-lit] .fill {
+      fill-opacity: 0.32;
+      /* The windows come on one after another; elsewhere --i is unset. */
+      transition-delay: calc(var(--i, 0) * 45ms);
+    }
+    /* Its dashes are measured in the drawing's own units, which a non-scaling stroke would ignore. */
+    & .route {
+      vector-effect: none;
+      stroke-width: 2;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    & .part:not([data-lit]) .route {
+      visibility: hidden;
+    }
+    & .part[data-lit] .route {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hotel {
+    & .route {
+      transition: stroke-dashoffset 900ms var(--ease-press);
+    }
+    & .part[data-lit] .car {
+      animation: arrive 900ms var(--ease-press);
+    }
+    & .part[data-lit] .plane {
+      animation: land 900ms var(--ease-press);
+    }
+    & .part[data-lit] .wave {
+      animation: wave 1.8s calc(var(--i) * 180ms) ease-out 2 backwards;
+    }
+    & .part[data-lit] .steam {
+      animation: steam 1.6s ease-out 2;
+    }
+    & .part[data-lit] .cloth {
+      transform-box: fill-box;
+      transform-origin: top;
+      animation: sway 1.5s calc(var(--i) * 120ms) ease-in-out 2;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .lights > span {
+      animation: light linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 42%;
+    }
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateX(-34px);
+  }
+}
+@keyframes land {
+  from {
+    transform: translate(-46px, -20px);
+  }
+}
+@keyframes wave {
+  0% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes sway {
+  30% {
+    transform: skewX(5deg);
+  }
+  70% {
+    transform: skewX(-4deg);
+  }
+}
+@keyframes light {
+  from {
+    color: var(--color-ink-3);
+  }
+}

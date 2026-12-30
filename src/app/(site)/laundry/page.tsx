@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { MenuSection } from "@/components/MenuSection";
-import { getMenu } from "@/sanity/lib/fetch";
+import { LAUNDRY_LOCAL } from "@/content/stand-ins";
+import { getMenu, getSettings } from "@/sanity/lib/fetch";
+import { imageUrl } from "@/sanity/lib/image";
 
 export const revalidate = 60;
 
@@ -12,14 +14,15 @@ export const metadata: Metadata = {
 };
 
 export default async function LaundryPage() {
-  const items = await getMenu("laundry");
+  const [items, settings] = await Promise.all([getMenu("laundry"), getSettings()]);
 
   return (
     <MenuSection
       section="laundry"
       items={items}
-      /* No stand-in photo: the foil panel is honest about there being no
-         photograph of this hotel's laundry yet. */
+      heroSrc={imageUrl(settings.laundryImage, 2000) ?? LAUNDRY_LOCAL}
+      heroBeside={settings.laundryImage ? undefined : "object-[88%_72%]"}
+      doodles="laundry"
       eyebrow="Left by 09:00, back the same day"
       title="Someone else can"
       italic="press the shirts."

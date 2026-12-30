@@ -35,6 +35,9 @@ const ADDRESS = {
   addressCountry: "NG",
 } as const;
 
+/** The hotel as Google Maps lists it, spelling included. Google keeps the pin, so moving it there moves it here. */
+export const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Bliss Urban Hotel And Suits LTD, Kashim Ibrahim Rd, Narayi, Kaduna")}`;
+
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 /**

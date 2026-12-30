@@ -46,9 +46,15 @@ type PillProps = {
   className?: string;
 };
 
-export function PillLink({ href, children, variant = "solid", className = "" }: PillProps & { href: string }) {
+export function PillLink({
+  href,
+  children,
+  variant = "solid",
+  className = "",
+  ...rest
+}: PillProps & { href: string; target?: string; rel?: string }) {
   return (
-    <Link href={href} className={`${pill(variant)} ${className}`}>
+    <Link href={href} className={`${pill(variant)} ${className}`} {...rest}>
       {children}
     </Link>
   );
@@ -85,20 +91,6 @@ export function Eyelet({ className = "" }: { className?: string }) {
     </span>
   );
 }
-
-/**
- * A full-bleed native <dialog>. Used by the room viewer, the hall and the menu
- * categories, so the three read as one thing. showModal() brings the focus
- * trap, Escape to close and the backdrop with it.
- */
-export const dialogClass =
-  "m-0 h-dvh max-h-none w-screen max-w-none p-0 text-ink " +
-  /* Glass, not a flat panel. The dialog sits in the top layer, so its own
-     backdrop-filter blurs the page and the ::backdrop tint behind it. The
-     tint stays light enough that the page still reads through the blur —
-     at bg-black/85 there would be nothing left to see. */
-  "bg-paper/75 backdrop-blur-2xl " +
-  "backdrop:bg-black/45 backdrop:backdrop-blur-sm";
 
 /** The round close control every dialog carries in its top right. */
 export function CloseButton({ onClick }: { onClick: () => void }) {
@@ -227,3 +219,7 @@ export function Icon({ name, className = "" }: { name: string; className?: strin
     </svg>
   );
 }
+
+/** A round button that holds only an icon. */
+export const roundButton =
+  "press grid size-12 shrink-0 place-items-center rounded-full border border-gold/50 bg-paper/60 text-gold-deep hover:border-ink hover:bg-ink hover:text-paper";

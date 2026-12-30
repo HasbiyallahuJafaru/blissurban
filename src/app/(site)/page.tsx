@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DishTable } from "@/components/DishTable";
+import { FeaturedRoom } from "@/components/FeaturedRoom";
 import { HeroVideo } from "@/components/HeroVideo";
+import { HotelDrawing } from "@/components/HotelDrawing";
 import { JsonLd } from "@/components/JsonLd";
 import { Plate } from "@/components/Plate";
-import { ArrowRight, Eyebrow, Eyelet, Icon, PillLink, Rate, SectionHead, unitFor } from "@/components/ui";
-import { getRooms, getSettings } from "@/sanity/lib/fetch";
-import { imageUrl, picture, unsplash } from "@/sanity/lib/image";
-import { hotelSchema } from "@/lib/seo";
+import { CAR_LOCAL, LAUNDRY_LOCAL } from "@/content/stand-ins";
+import { ArrowRight, Eyebrow, Eyelet, Icon, PillLink, SectionHead } from "@/components/ui";
+import { onTable } from "@/content/menu-photos";
+import { getMenu, getRooms, getSettings } from "@/sanity/lib/fetch";
+import { imageUrl, unsplash } from "@/sanity/lib/image";
+import { hotelSchema, MAP } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -15,16 +20,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * Everything the hotel sells, struck as one set of foil medallions. Laundry
- * and car hire carry no `photo`: there is no honest stand-in for either, so
- * Plate draws its rosette instead of borrowing a picture of a bedroom.
- */
-/**
- * Each medallion shows the same photograph as the page it opens, so the home
- * page is a set of doorways rather than a separate gallery to keep in step.
- * `image` names the Sanity field the page's masthead reads; `photo` is the
- * borrowed stand-in that page still falls back to, and is dropped as soon as
- * the hotel uploads its own.
+ * Everything the hotel sells, struck as one set of foil medallions.
+ * `image` names the Sanity field with the hotel's own photograph, which wins.
+ * `photo` is an Unsplash stand-in until there is one. The restaurant has no
+ * `image`: the photograph in the Studio was taken off this page on request.
  */
 const SECTIONS = [
   {
@@ -40,8 +39,8 @@ const SECTIONS = [
     label: "Restaurant",
     note: "Pepper soups and rice, sent up to your room.",
     offset: "lg:mt-14",
-    image: "restaurantImage",
-    photo: undefined,
+    image: undefined,
+    photo: "photo-1414235077428-338989a2e8c0",
   },
   {
     href: "/lounge",
@@ -57,7 +56,7 @@ const SECTIONS = [
     note: "Washing, ironing and starching, priced by the piece.",
     offset: "lg:mt-16",
     image: "laundryImage",
-    photo: undefined,
+    local: LAUNDRY_LOCAL,
   },
   {
     href: "/car-hire",
@@ -65,7 +64,7 @@ const SECTIONS = [
     note: "Fixed fares to the airport, Zaria, Kano and Abuja.",
     offset: "lg:mt-7",
     image: "transportImage",
-    photo: undefined,
+    local: CAR_LOCAL,
   },
 ] as const;
 
@@ -84,15 +83,23 @@ const HERO_LOCAL = {
   width: 2400,
   height: 1800,
 };
-/* Dark and warm, so it sits on the ink band instead of punching a white
-   hole in it. Checked against the other candidates before picking. */
-const PROMO_PHOTO = "photo-1414235077428-338989a2e8c0";
+
+/** A Studio title as it reads inside a sentence: "24-Hour Power" becomes "24-hour power". Wi-Fi keeps its capitals. */
+const inSentence = (title: string) => title.toLowerCase().replace(/\bwi-?fi\b/g, "Wi-Fi");
 
 export default async function HomePage() {
-  const [settings, rooms] = await Promise.all([getSettings(), getRooms()]);
+  const [settings, rooms, dishes] = await Promise.all([getSettings(), getRooms(), getMenu("restaurant")]);
 
+  const [street, ...area] = settings.address.split(",").map((part) => part.trim());
   const bedrooms = rooms.filter((r) => r.kind !== "hall");
   const featured = bedrooms.find((r) => r.featured) ?? bedrooms[1] ?? bedrooms[0];
+
+  /** "Front desk 24 hours · Kitchen 07:00 to 00:00" as pairs, for the card with the address. */
+  const hours = settings.hours.split("·").map((part) => {
+    const [, term, text] = /^(\D+?)\s+(\d.*)$/.exec(part.trim()) ?? [null, "Open", part.trim()];
+    return { term, text };
+  });
+  const promises = settings.amenities.slice(0, 4);
 
   return (
     <>
@@ -152,20 +159,23 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ═════════════════════════════════════════════ trust strip */}
-      <section className="mt-24 border-y border-ink/10 bg-paper-2/60">
-        <div className="mx-auto grid max-w-380 gap-x-12 gap-y-9 px-5 py-12 sm:grid-cols-2 lg:grid-cols-4 lg:px-12">
-          {settings.amenities.slice(0, 4).map((a, i) => (
-            <div key={a.title} className="flex gap-5">
-              <span className="tabular display pt-0.5 text-sm text-gold">{`0${i + 1}`}</span>
-              <div>
-                <Icon name={a.icon} className="text-gold-deep" />
-                <p className="mt-3 text-sm font-semibold text-ink">{a.title}</p>
-                <p className="mt-1.5 text-[0.82rem] leading-[1.7] text-ink-2">{a.body}</p>
-              </div>
-            </div>
+      {/* ═════════════════════════════════════════════ in one sentence
+          Built from the first four amenities in the Studio. Their details
+          come further down, in the drawing. */}
+      <section className="mx-auto max-w-380 px-5 pt-20 lg:px-12 lg:pt-28">
+        <p className="lights display mx-auto max-w-5xl text-balance text-center text-[clamp(1.9rem,4.2vw,3.4rem)] leading-[1.3] text-ink">
+          {promises.map((a, i) => (
+            <span key={a.title}>
+              {/* The icon must not be left behind at the end of a line. */}
+              <span className="whitespace-nowrap">
+                <Icon name={a.icon} className="mr-[0.22em] inline-block size-[0.72em]! align-[-0.04em] text-gold" />
+                {inSentence(a.title).split(" ")[0]}
+              </span>
+              {inSentence(a.title).replace(/^\S+/, "")}
+              {i < promises.length - 1 ? ", " : "."}
+            </span>
           ))}
-        </div>
+        </p>
       </section>
 
       {/* ═══════════════════════════════════════════ five sections
@@ -173,7 +183,6 @@ export default async function HomePage() {
       <section className="mx-auto max-w-380 px-5 py-24 lg:px-12 lg:py-32">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-10">
           <SectionHead
-            index="01"
             eyebrow="Five reasons to come"
             title="Sleep here, eat here,"
             italic="stay a while."
@@ -188,9 +197,10 @@ export default async function HomePage() {
                 <div className="mx-auto aspect-square w-full max-w-72 overflow-hidden rounded-full border border-gold/40 p-1.5 transition duration-300 group-hover:border-gold/80">
                   <div className="size-full overflow-hidden rounded-full">
                     <Plate
-                      src={imageUrl(settings[s.image], 700) ?? (s.photo ? unsplash(s.photo, 700) : null)}
+                      src={(s.image && imageUrl(settings[s.image], 700)) || ("local" in s ? s.local : s.photo ? unsplash(s.photo, 700) : null)}
                       alt={s.label}
                       seed={s.label}
+                      className={"local" in s && !settings[s.image] ? "object-right" : ""}
                       sizes="(min-width: 1024px) 18rem, (min-width: 640px) 30vw, 45vw"
                     />
                   </div>
@@ -207,134 +217,69 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════ featured room, mirrored
-          Image left and wide this time, so the page does not settle. */}
+      {/* ═══════════════════════════════════════════ the most booked room */}
       {featured ? (
-        <section className="mx-auto max-w-380 px-5 lg:pl-0 lg:pr-12">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
-            <div className="aspect-4/3 overflow-hidden rounded-r-sm border border-ink/12 lg:col-span-7 lg:aspect-16/11">
-              <Plate
-                src={picture(featured.image, featured.photo, 1200)}
-                alt={featured.name}
-                seed={`${featured.name}-feature`}
-                sizes="(min-width: 1024px) 58vw, 100vw"
-              />
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="flex items-baseline gap-5">
-                <span className="tabular display text-sm text-gold">02</span>
-                <Eyebrow className="text-gold-deep">Most booked</Eyebrow>
-              </div>
-
-              <h2 className="display mt-6 text-[clamp(2.1rem,4.4vw,3.2rem)] leading-[1.03] text-ink">
-                The room most people
-                <em className="block font-normal italic text-gold-deep">come back to.</em>
-              </h2>
-
-              <p className="mt-6 max-w-md text-[0.95rem] leading-[1.8] text-ink-2">{featured.description}</p>
-
-              <div className="foil-t mt-9 flex flex-wrap items-end justify-between gap-6 pt-7">
-                <div>
-                  <p className="display text-xl text-ink">{featured.name}</p>
-                  <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-                    {featured.amenities.slice(0, 4).map((a) => (
-                      <li key={a} className="flex items-center gap-2 text-xs text-ink-2">
-                        <span className="size-1 shrink-0 rotate-45 bg-gold" />
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="text-right">
-                  <Rate room={featured} className="text-[2.4rem] text-ink" unit={unitFor(featured)} />
-                </div>
-              </div>
-
-              <PillLink href="/rooms#request" className="mt-8">
-                Request this room
-                <ArrowRight />
-              </PillLink>
-            </div>
-          </div>
+        <section className="mx-auto max-w-380 px-5 lg:px-12">
+          <FeaturedRoom room={featured} whatsapp={settings.whatsapp} />
         </section>
       ) : null}
 
-      {/* ══════════════════════════════════════════════ the ink band */}
-      <section className="on-ink mt-24 lg:mt-32">
-        <div className="mx-auto grid max-w-380 items-center gap-12 px-5 py-20 lg:grid-cols-12 lg:gap-14 lg:py-24 lg:pl-12 lg:pr-0">
-          <div className="lg:col-span-6">
-            <p className="flex items-center gap-2.5 text-[0.64rem] font-semibold uppercase tracking-[0.24em] text-gold-bright">
+      {/* ══════════════════════════════════════════════ the kitchen
+          The dishes from the restaurant page, laid on a three-legged table. */}
+      <section id="kitchen" className="on-ink mt-24 scroll-mt-20 overflow-x-clip lg:mt-32">
+        <div className="mx-auto max-w-380 px-5 py-16 lg:px-12 lg:py-14">
+          <DishTable served dishes={onTable(dishes)}>
+            <p className="text-[0.64rem] font-semibold uppercase tracking-[0.24em] text-gold-bright">
               {settings.promoEyebrow}
             </p>
-            <h2 className="display mt-6 text-[clamp(2.2rem,4.6vw,3.6rem)] leading-[1.02] text-ink">
+            <h2 className="display mt-5 text-[clamp(2.2rem,3.3vw,3.2rem)] leading-[1.04] text-ink">
               {settings.promoHeading}
             </h2>
-            <p className="mt-7 max-w-md text-[0.98rem] leading-[1.8] text-ink-2">{settings.promoBody}</p>
-            <PillLink href={settings.promoCtaHref} variant="onInk" className="mt-10">
+            <p className="mt-5 max-w-md text-[0.98rem] leading-[1.75] text-ink-2 lg:mt-6">{settings.promoBody}</p>
+            <PillLink href={settings.promoCtaHref} variant="onInk" className="mt-7 lg:mt-9">
               {settings.promoCtaLabel}
               <ArrowRight />
             </PillLink>
-          </div>
-
-          <div className="aspect-5/4 overflow-hidden rounded-l-sm border border-ink/15 lg:col-span-6 lg:aspect-4/3">
-            <Plate
-              src={unsplash(PROMO_PHOTO, 900)}
-              alt="A tray from the kitchen"
-              seed="room service tray"
-              sizes="(min-width: 1024px) 50vw, 100vw"
-            />
-          </div>
+          </DishTable>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════ amenities, reversed */}
-      <section className="mx-auto max-w-380 px-5 py-24 lg:px-12 lg:py-32">
-        <div className="grid gap-14 lg:grid-cols-12 lg:gap-12">
-          <div className="grid gap-x-12 gap-y-11 sm:grid-cols-2 lg:col-span-7 lg:order-1 lg:grid-cols-2">
-            {settings.amenities.map((a) => (
-              <div key={a.title}>
-                <Icon name={a.icon} className="text-gold-deep" />
-                <h3 className="mt-4 text-sm font-semibold text-ink">{a.title}</h3>
-                <p className="mt-2 text-[0.85rem] leading-[1.75] text-ink-2">{a.body}</p>
+      {/* ══════════════════════════════════════════ what you get */}
+      <section className="mx-auto max-w-380 px-5 pt-24 lg:px-12 lg:pt-32">
+        <h2 className="display mb-10 text-[clamp(2.1rem,4.6vw,3.4rem)] leading-[1.1] text-ink lg:mb-4">
+          The things people <em className="font-normal italic text-gold-deep">actually ask about.</em>
+        </h2>
+        <HotelDrawing amenities={settings.amenities} />
+      </section>
+
+      {/* ═══════════════════════════════════════════════ the address
+          Set like the hotel's own card: one plate, one thing to press. */}
+      <section id="address" className="mx-auto max-w-380 scroll-mt-20 px-5 pt-28 lg:px-12 lg:pt-36">
+        <div className="plate relative mx-auto max-w-5xl px-6 pb-12 pt-16 text-center sm:px-12 lg:pb-14 lg:pt-24">
+          <div aria-hidden className="pointer-events-none absolute inset-2.5 rounded-[0.15rem] border border-gold/25" />
+
+          <h2 className="display text-balance text-[clamp(2.1rem,4.4vw,3.5rem)] leading-[1.1] text-ink">{street}</h2>
+          <p className="mt-4 text-lg leading-relaxed text-ink-2">{area.join(", ")}</p>
+          <PillLink href={MAP} target="_blank" rel="noopener" variant="onInk" className="mt-10">
+            Find us on Google Maps
+          </PillLink>
+
+          <dl className="mx-auto mt-14 grid max-w-3xl gap-y-7 border-t border-gold/25 pt-9 sm:grid-cols-3 lg:mt-20">
+            <div>
+              <dt className="text-[0.85rem] text-ink-3">Telephone</dt>
+              <dd className="tabular display mt-1.5 text-xl text-ink">
+                <a href={`tel:${settings.phone.replace(/\s/g, "")}`} className="py-2 hover:text-gold-bright">
+                  {settings.phone}
+                </a>
+              </dd>
+            </div>
+            {hours.map(({ term, text }) => (
+              <div key={term}>
+                <dt className="text-[0.85rem] text-ink-3">{term}</dt>
+                <dd className="tabular display mt-1.5 text-xl text-ink">{text}</dd>
               </div>
             ))}
-          </div>
-
-          <SectionHead
-            index="03"
-            eyebrow="What you get"
-            title="The things people"
-            italic="actually ask about."
-            body="Every question the front desk fields twice a day, answered before you call."
-            className="lg:order-2 lg:col-span-5 lg:pl-10 lg:pt-6"
-          />
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════ find us */}
-      <section className="mx-auto max-w-380 px-5 lg:px-12">
-        <div className="plate-sunk grid items-center gap-10 p-9 lg:grid-cols-12 lg:p-16">
-          <div className="lg:col-span-7">
-            <Eyebrow className="text-gold-deep">Find us</Eyebrow>
-            <h2 className="display mt-6 text-[clamp(1.9rem,3.6vw,2.8rem)] leading-[1.06] text-ink">
-              {settings.address.split(",")[0]},
-              <em className="block font-normal italic text-gold-deep">
-                {settings.address.split(",").slice(1).join(",").trim() || "Kaduna"}
-              </em>
-            </h2>
-            <p className="mt-6 text-sm leading-[1.7] text-ink-2">{settings.hours}</p>
-          </div>
-
-          <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
-            <PillLink href="/rooms#request">Request a room</PillLink>
-            <a
-              href={`tel:${settings.phone.replace(/\s/g, "")}`}
-              className="press inline-flex items-center justify-center rounded-full border border-ink/25 px-7 py-3.5 text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-ink hover:border-ink/60 hover:bg-paper"
-            >
-              Call the desk
-            </a>
-          </div>
+          </dl>
         </div>
       </section>
 

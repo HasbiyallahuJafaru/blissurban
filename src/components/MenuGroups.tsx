@@ -1,176 +1,310 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { menuPhoto, type MenuPhoto } from "@/content/menu-photos";
 import { cartCount, cartTotal, useCart } from "@/lib/cart";
-import { naira, step } from "@/lib/format";
+import { naira } from "@/lib/format";
 import type { MenuItem } from "@/sanity/lib/types";
-import { Plate } from "./Plate";
-import { MenuRow } from "./MenuRow";
-import { CloseButton, Eyelet, PillButton, dialogClass } from "./ui";
+import { AddToCart } from "./AddToCart";
+import { MenuThumb } from "./MenuThumb";
+import { Sheet } from "./Sheet";
+import { ArrowRight, PillButton, PillLink, Tag } from "./ui";
 
 export type MenuGroup = { category: string; items: MenuItem[] };
 
-/**
- * The same rhythm the home page medallions are set to. Repeats past five, so a
- * ten-category lounge keeps the stagger instead of falling into a flat row.
- */
-const STAGGER = ["lg:mt-0", "lg:mt-14", "lg:mt-5", "lg:mt-16", "lg:mt-7"];
-
 /** "dish" -> "dishes", "drink" -> "drinks". Enough for the nouns we use. */
-const plural = (noun: string, n: number) =>
-  n === 1 ? noun : /(s|x|ch|sh)$/.test(noun) ? `${noun}es` : `${noun}s`;
+const count = (noun: string, n: number) =>
+  `${n} ${n === 1 ? noun : /(s|x|ch|sh)$/.test(noun) ? `${noun}es` : `${noun}s`}`;
 
-/** Cheapest priced item in a group, ignoring anything priced on the day. */
-function cheapest(items: MenuItem[]) {
+function summary(noun: string, items: MenuItem[]) {
   const priced = items.filter((i) => !i.onRequest).map((i) => i.price);
-  return priced.length ? Math.min(...priced) : null;
+  const from = items.length > 1 ? "from " : "";
+  return count(noun, items.length) + (priced.length ? `, ${from}${naira(Math.min(...priced))}` : "");
 }
 
 /**
- * Ninety dishes in one scroll is not a menu, it is a wall. This shows the
- * categories as cards and opens one at a time in a dialog, so the reader picks
- * a course before reading any of it.
- *
- * One dialog is reused rather than one per category: with ten categories that
- * is ten fewer subtrees mounted, and only the open one is ever in the DOM.
+ * A long menu shown as its categories, opened one at a time. A single dialog is
+ * reused, so only the open category is ever in the DOM.
  */
-export function MenuGroups({
-  groups,
-  orderable,
-  noun = "item",
-}: {
-  groups: MenuGroup[];
-  orderable: boolean;
-  /** Singular. Shown on each card as "17 dishes". */
-  noun?: string;
-}) {
+export function MenuGroups({ groups, noun }: { groups: MenuGroup[]; noun: "dish" | "drink" }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState<MenuGroup | null>(null);
 
-  // showModal() is imperative and runs before React commits, so opening from
-  // the click handler would flash an empty dialog. Opening from an effect lets
-  // the content render first.
-  useEffect(() => {
-    if (active) dialog.current?.showModal();
-  }, [active]);
+  /** The pictures on the stage, newest last. The ones before it stay underneath until it has faded in. */
+  const [shown, setShown] = useState<Shown[]>([]);
+  /** The item last pointed at, which its picture may still be loading for. */
+  const wanted = useRef<string>(undefined);
+  const turn = useRef(0);
 
+  const open = (g: MenuGroup) => {
+    // The content is rendered before the dialog shows.
+    flushSync(() => {
+      const first = g.items.find((i) => menuPhoto(i));
+      wanted.current = first?._id;
+      setActive(g);
+      setShown(first ? [{ item: first, key: ++turn.current }] : []);
+    });
+    dialog.current?.showModal();
+  };
+  const show = async (item: MenuItem) => {
+    const photo = menuPhoto(item);
+    if (!photo || wanted.current === item._id) return;
+    wanted.current = item._id;
+    await ready(photo);
+    if (wanted.current === item._id) setShown((s) => [...s.slice(-4), { item, key: ++turn.current }]);
+  };
   const close = () => dialog.current?.close();
+  // Drinks already stand on the shelf above, so their categories are a short index.
+  const compact = noun === "drink";
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-x-5 gap-y-12 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-5">
-        {groups.map((g, i) => {
-          const from = cheapest(g.items);
-          return (
-            <li key={g.category} className={STAGGER[i % STAGGER.length]}>
-              <button
-                onClick={() => setActive(g)}
-                className="group block w-full text-center"
-                aria-label={`${g.category}, ${g.items.length} ${plural(noun, g.items.length)}`}
-              >
-                {/* struck as a foil medallion, the same frame the home page and
-                    the rooms use. Plate draws its rosette from the category
-                    name, so no two courses come out alike.
-
-                    Spans rather than divs and paragraphs: a button may only
-                    hold phrasing content, and this is the pattern RoomCard
-                    already sets for a medallion you can press. */}
-                <span
-                  aria-hidden
-                  className="mx-auto block aspect-square w-full max-w-72 overflow-hidden rounded-full border border-gold/40 p-1.5 transition duration-300 group-hover:border-gold/80"
-                >
-                  <span className="block size-full overflow-hidden rounded-full">
-                    <Plate src={null} alt={g.category} seed={g.category} />
-                  </span>
+      <ul className={compact ? "grid gap-x-20 gap-y-8 lg:grid-cols-2 lg:gap-y-12" : "grid gap-x-24 gap-y-16 md:grid-cols-2 lg:gap-y-20"}>
+        {groups.map((g) => (
+          <li key={g.category} className={compact ? "reveal" : "reveal md:even:mt-28 md:odd:not-first:-mt-28"}>
+            <button
+              onClick={() => open(g)}
+              className={`group w-full text-left ${compact ? "foil-b flex min-h-28 lg:min-h-36 flex-row-reverse items-end justify-between gap-6 transition-colors hover:border-gold-bright" : "block"}`}
+            >
+              <Pictures items={g.items} compact={compact} />
+              <span className={`clearing block w-fit lg:max-w-md ${compact ? "pb-5" : "mt-7"}`}>
+                <span className={`display block leading-[1.08] text-ink transition-colors group-hover:text-gold-bright ${compact ? "text-2xl lg:text-3xl" : "text-3xl lg:text-[2.6rem]"}`}>
+                  {g.category}
+                  <ArrowRight className="ml-3 inline text-gold-deep transition-transform duration-300 group-hover:translate-x-1 lg:size-6" />
                 </span>
-
-                <span className="mt-6 block">
-                  <span className="tabular block text-[0.62rem] font-semibold text-gold">{step(i)}</span>
-                  <span className="display mt-2 block text-lg leading-tight text-ink lg:text-xl">
-                    {g.category}
-                  </span>
-                  <span className="tabular mx-auto mt-2 block max-w-56 text-[0.7rem] uppercase tracking-[0.14em] text-ink-3">
-                    {g.items.length} {plural(noun, g.items.length)}
-                    {from !== null ? ` · from ${naira(from)}` : ""}
-                  </span>
-                  <Eyelet className="mx-auto mt-4" />
-                </span>
-              </button>
-            </li>
-          );
-        })}
+                <span className={`tabular block text-ink-2 ${compact ? "mt-1.5 text-[0.9rem]" : "mt-3"}`}>{summary(noun, g.items)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
 
-      <dialog
+      <Sheet
         ref={dialog}
-        aria-label={active?.category ?? "Menu category"}
-        /* Escape and the backdrop both fire close, so resetting here is the one
-           place that has to remember to clear the open category. */
-        onClose={() => setActive(null)}
-        onClick={(e) => {
-          if (e.target === dialog.current) close();
-        }}
-        className={dialogClass}
+        onClose={close}
+        label={active?.category ?? "Menu category"}
+        doodles={noun === "drink" ? "bar" : "food"}
+        picture={active ? <Stage key={active.category} title={active.category} note={summary(noun, active.items)} bar={compact} shown={shown} /> : null}
+        footer={<DialogTotal onDone={close} />}
       >
         {active ? (
-          <div className="flex h-full flex-col">
-            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-ink/10 px-4 py-4 sm:px-6">
-              <div className="min-w-0">
-                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-gold-deep">
-                  {active.items.length} {plural(noun, active.items.length)}
-                </p>
-                <h2 className="display truncate text-xl leading-tight text-ink sm:text-2xl">
-                  {active.category}
-                </h2>
-              </div>
-              <CloseButton onClick={close} />
-            </header>
-
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <div className="mx-auto w-full max-w-3xl px-4 pb-8 sm:px-6">
-                <ul>
-                  {active.items.map((item) => (
-                    <MenuRow key={item._id} item={item} orderable={orderable} />
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            {orderable ? <ModalFooter onDone={close} /> : null}
-          </div>
+          <ul key={active.category} className="pb-5">
+            {active.items.map((item, i) => (
+              <Row key={item._id} item={item} index={i} onShow={() => show(item)} />
+            ))}
+          </ul>
         ) : null}
-      </dialog>
+      </Sheet>
     </>
   );
 }
 
-/**
- * The cart bar is behind the dialog's backdrop, so without this you could add
- * four things and watch nothing happen. Lives in its own component to keep the
- * cart subscription off the parent, which would otherwise re-render every card
- * on every tap of Add.
- */
-function ModalFooter({ onDone }: { onDone: () => void }) {
+type Shown = { item: MenuItem; key: number };
+
+const STAGE_SIZES = "(min-width: 64rem) 28rem, 15rem";
+
+/** Waits for the large file, but only briefly: after that the small one, which the row has loaded, stands in for it. */
+function ready(photo: MenuPhoto) {
+  const load = (src: string, srcSet?: string) => {
+    const img = new Image();
+    if (srcSet) [img.sizes, img.srcset] = [STAGE_SIZES, srcSet];
+    img.src = src;
+    return img.decode().catch(() => {});
+  };
+  const patience = new Promise<void>((done) => setTimeout(done, 300));
+  return Promise.race([load(photo.large ?? photo.src, photo.srcSet), Promise.all([patience, photo.small && load(photo.small)])]);
+}
+
+/** The category's name, and under it the item last pointed at, whole and large on a dark cloth, or on the bar. A shelf with no pictures shows the bar itself. */
+function Stage({ title, note, bar, shown }: { title: string; note: string; bar: boolean; shown: Shown[] }) {
+  const now = shown.at(-1);
+  const { kind, credits } = (now && menuPhoto(now.item)) ?? {};
+  /** The newest picture that can be seen. The ones before it may go. */
+  const [seen, setSeen] = useState(0);
+  return (
+    <div className={`stage flex flex-col p-5 pt-6 lg:h-full lg:p-12 lg:pt-11 ${bar ? "stage-bar" : ""} ${kind ? "" : "stage-empty"}`}>
+      {/* One size of heading, and room for two lines of it, so every dish gets the same space and comes out the same size. */}
+      <div className="max-lg:mr-16 lg:min-h-28">
+        <div className="clearing w-fit">
+          <h2 className="display text-[1.75rem] leading-[1.1] text-ink lg:text-4xl lg:leading-[1.1]">{title}</h2>
+          <p className="tabular mt-2 text-ink-2">{note}</p>
+        </div>
+      </div>
+      {credits ? (
+        <p className="mt-1 text-xs text-ink-2 lg:hidden">
+          <Credits credits={credits} />
+        </p>
+      ) : null}
+      {kind ? (
+        // The plate stays where it is. Only the food on it changes.
+        <div className={`seat-ground seat-ground-${kind} relative mt-3 h-[clamp(8rem,26dvh,16rem)] lg:mt-5 lg:h-auto lg:min-h-0 lg:flex-1`}>
+          {shown.map((s) => {
+            const photo = menuPhoto(s.item);
+            return photo ? <StagePicture key={s.key} photo={photo} leaving={s.key < seen} onSeen={() => setSeen((k) => Math.max(k, s.key))} /> : null;
+          })}
+          {credits ? (
+            <p className="absolute inset-x-0 bottom-0 z-1 text-center text-xs text-ink-2 max-lg:hidden">
+              <Credits credits={credits} />
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Credits({ credits }: { credits: NonNullable<MenuPhoto["credits"]> }) {
+  const link = "underline underline-offset-2 hover:text-ink";
+  const { licence } = credits[0];
+  return (
+    <>
+      Food photo:{" "}
+      {credits.map((c, i) => (
+        <span key={c.page}>
+          {i ? " and " : ""}
+          <a href={c.page} target="_blank" rel="noreferrer" className={link}>
+            {c.by}
+          </a>
+        </span>
+      ))}
+      , edited,{" "}
+      <a href={`https://creativecommons.org/licenses/${licence.toLowerCase()}/4.0/`} target="_blank" rel="noreferrer" className={link}>
+        CC {licence} 4.0
+      </a>
+    </>
+  );
+}
+
+/* eslint-disable @next/next/no-img-element -- pre-sized files with their own srcSet */
+function StagePicture({ photo, leaving, onSeen }: { photo: MenuPhoto; leaving: boolean; onSeen: () => void }) {
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    // A busy phone may start the animation late, and until then there is nothing to see.
+    let on = true;
+    Promise.all(img.current!.getAnimations().map((a) => a.ready)).then(
+      () => on && onSeen(),
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it is set down
+  }, []);
+  const picture = (
+    <img
+      ref={img}
+      src={photo.large ?? photo.src}
+      srcSet={photo.srcSet}
+      sizes={photo.srcSet && STAGE_SIZES}
+      alt=""
+      /* The row's thumbnail is loaded already and stands in until the large file arrives. */
+      style={photo.small ? { backgroundImage: `url("${photo.small}")` } : undefined}
+    />
+  );
+  return (
+    <span className={`seat seat-${photo.kind}`} data-leaving={leaving || undefined}>
+      {photo.kind === "drink" ? (
+        <span className="seat-foot">
+          <span className="drink-shadow" />
+          <span className="drink-mirror">
+            <img src={photo.small} alt="" />
+          </span>
+          {picture}
+        </span>
+      ) : (
+        picture
+      )}
+    </span>
+  );
+}
+/* eslint-enable @next/next/no-img-element */
+
+function Row({ item, index, onShow }: { item: MenuItem; index: number; onShow: () => void }) {
+  const photo = menuPhoto(item);
+  return (
+    // Pointing, tapping or tabbing to the row only changes the picture, so it needs no button of its own.
+    // A finger that only drags the list changes nothing.
+    <li
+      onPointerEnter={(e) => e.pointerType === "mouse" && onShow()}
+      onClick={onShow}
+      onFocus={onShow}
+      className="sheet-row rule-ink first:border-t-0 flex items-center gap-4 py-4 lg:gap-6 lg:py-5"
+      style={{ "--i": Math.min(index, 7) } as React.CSSProperties}
+    >
+      {photo ? (
+        <MenuThumb photo={photo} sizes="5rem" className="size-18 shrink-0 lg:size-20" />
+      ) : null}
+      {/* On a phone the button sits beside the price, so the name has the whole width. */}
+      <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-x-6">
+        <div className="clearing w-fit min-w-0 wrap-anywhere">
+          <h3 className="display text-[1.15rem] leading-snug text-ink lg:text-xl">{item.name}</h3>
+          {item.tags?.length ? (
+            <p className="mt-1 flex flex-wrap gap-2">
+              {item.tags.map((t) => (
+                <Tag key={t}>{t}</Tag>
+              ))}
+            </p>
+          ) : null}
+          {item.description ? <p className="mt-0.5 text-[0.85rem] leading-snug text-ink-2">{item.description}</p> : null}
+        </div>
+        <div className="flex items-center justify-between gap-4 max-sm:mt-2 sm:contents">
+          <p className="clearing tabular display w-fit text-lg leading-tight text-gold-deep sm:col-start-1 sm:mt-1.5">
+            {item.onRequest ? <span className="text-ink-2">Price on request</span> : naira(item.price)}
+          </p>
+          {!item.onRequest ? (
+            <div className="clearing sm:col-start-2 sm:row-span-2 sm:row-start-1">
+              <AddToCart item={item} />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** Up to three pictures from the category, set down side by side. */
+function Pictures({ items, compact }: { items: MenuItem[]; compact: boolean }) {
+  const photos = items.flatMap((i) => menuPhoto(i) ?? []).slice(0, 3);
+  // The empty span keeps the name on the left.
+  if (!photos.length) return compact ? <span /> : null;
+  return (
+    <span aria-hidden className={`flex items-end ${compact ? "h-28 shrink-0 lg:h-36" : "h-56 lg:h-80"}`}>
+      {photos.map((p, i) =>
+        p.kind === "drink" ? (
+          <MenuThumb
+            key={p.src}
+            photo={p}
+            sizes="14rem"
+            className="ml-3 h-full w-auto origin-bottom transition-transform duration-500 ease-settle group-hover:scale-[1.06] lg:ml-5"
+          />
+        ) : (
+          <MenuThumb
+            key={p.src}
+            photo={p}
+            sizes={["(min-width: 48rem) 20rem, 50vw", "(min-width: 48rem) 13rem, 33vw", "(min-width: 48rem) 10rem, 24vw"][i]}
+            className={`relative aspect-square shrink-0 transition-transform duration-700 ease-settle group-hover:rotate-6 ${
+              ["z-2 w-[56%] max-w-80", "z-1 -ml-[9%] w-[36%] max-w-52", "-ml-[6%] w-[26%] max-w-40"][i]
+            }`}
+          />
+        ),
+      )}
+    </span>
+  );
+}
+
+/** The cart bar is behind the dialog, so the running total is repeated here. */
+function DialogTotal({ onDone }: { onDone: () => void }) {
   const lines = useCart();
-  const count = cartCount(lines);
+  const n = cartCount(lines);
 
   return (
-    <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-ink/10 bg-paper/60 px-4 py-4 backdrop-blur-md sm:px-6">
-      <div aria-live="polite">
-        {count > 0 ? (
-          <>
-            <p className="tabular display text-xl leading-none text-gold-deep">
-              {naira(cartTotal(lines))}
-            </p>
-            <p className="mt-1.5 text-[0.58rem] uppercase tracking-[0.18em] text-ink-3">
-              {count} item{count === 1 ? "" : "s"} in your order
-            </p>
-          </>
-        ) : (
-          <p className="text-xs text-ink-3">Nothing added yet</p>
-        )}
-      </div>
-      <PillButton onClick={onDone}>Done</PillButton>
+    <footer className="flex min-h-22 shrink-0 items-center justify-between gap-4 border-t border-gold/30 bg-paper px-5 py-3 lg:col-start-2 lg:min-h-28 lg:px-10">
+      <p aria-live="polite" className="clearing tabular">
+        <span className="display block text-2xl leading-none text-gold-deep">{naira(cartTotal(lines))}</span>
+        <span className="mt-1.5 block text-[0.8rem] text-ink-2">{n ? `${count("item", n)} in your order` : "Nothing added yet"}</span>
+      </p>
+      {n ? <PillLink href="/cart">Review order</PillLink> : <PillButton onClick={onDone}>Done</PillButton>}
     </footer>
   );
 }

@@ -77,8 +77,7 @@ filter. No network request, no image.
 interlaced-square mark that opens each section), `Eyebrow`, `PillLink` / `PillButton`,
 `Eyelet` (the circular arrow that fills on card hover), `Tag`, `SectionHead`, `Icon`.
 
-`SectionHead` carries an optional two-digit index set out in the margin. That index
-is the main editorial device tying the page together.
+`SectionHead` carries an optional two-digit index set out in the margin. The home page no longer uses it.
 
 ### One trap worth knowing
 
@@ -99,11 +98,55 @@ into wobbly concentric circles.
 This is placeholder work and is meant to be deleted. Every one of these panels should
 become a real photograph before launch.
 
+## Home page
+
+Less is more: each section is one idea, with no numbers and few labels. Styles are in `src/app/home.css`.
+
+- Under the story, the first four amenities in the Studio read as one sentence that lights up on scroll.
+- `FeaturedRoom` is the most booked room: its name, a small photograph with its colour turned down, and the price.
+  The photograph and the button open `RoomViewer`.
+- `HotelDrawing` is the hotel as one line drawing. Each amenity lights the part that belongs to its icon in the Studio
+  (`PARTS`). An amenity with another icon still shows its text, but lights nothing.
+- Laundry's stand-in picture (`public/laundry`, `src/content/stand-ins.ts`) is a stack of pressed shirts on a
+  linen-covered table, made by `scripts/laundry-stack.py`. It has its own setting: do not reuse the lounge's bar for it.
+  The shirts stand on the right, so the laundry page puts its words beside them (`heroBeside`).
+- Car hire's stand-in (`public/car`) is a red 2005 Corolla outside a plain stone-walled residence at dusk, generated as
+  one picture. Do not paste a car on a background: the light never matches. Keep the car spotless and the setting bare. Replace it with the hotel's own car in the Studio.
+- The address is set on one plate, like the hotel's card, with one button that opens Google Maps (`MAP` in
+  `src/lib/seo.ts`). There is no embedded map.
+
+## Restaurant and lounge
+
+The layout comes from Eureka Hotel, recoloured in walnut, black marble and gold. Styles are in
+`src/app/menu.css`; the other pages do not use them.
+
+- `DishTable` is a round table drawn with CSS 3D. Drag, swipe or use the arrows to turn it.
+- The lounge opens on one picture, a glass on black stone (`scripts/lounge-night.pipe`, made with Bob).
+  Its wall and counter are also the ground behind `DrinkShelf` and in the drink sheets
+  (`scripts/lounge-counter.pipe`), so the page stays in one room. `scripts/lounge-pack.mjs` cuts the files.
+- On the home page `DishTable served` lays the same dishes on a render of a three-legged table. The table
+  is `scripts/serving-table.pipe`, made with Bob and cut by `scripts/serving-table-pack.mjs`. The camera
+  there and `SERVED_TILT` and `SERVED_EYE` in `DishTable.tsx` must agree, or the dishes float off the wood.
+  The dishes are 3D renders too, so they stand up from the wood: `scripts/serving-dishes.py`. A new one needs a run of it.
+  The table turns by two dishes once, when it comes into sight.
+- `MenuGroups` lists the courses or shelves. Each opens in a `Sheet`, with the item last pointed
+  at shown large beside the list.
+- `Doodles` are gold line drawings behind the food, the drinks list, the rooms, the laundry list and the car hire fares, each with its own set, and in the sheets. `scripts/menu-doodles.py` packs a set from a sheet of sixteen drawings. Words on them get `.clearing`.
+- Every dish on the menu shows on the same slate plate from above. Nine were photographed (`MODELLED`), and
+  `scripts/menu-plates.py` composes the others (`PLATED`) from their food and from the cut-outs in `scripts/plates`.
+  They show in the menu. Only the nine stand on the turning tables. Plates with food from Wikimedia Commons keep their
+  credit in the sheet (`CREDITS`).
+- `RoomViewer` is the room dialog, the same one as at Eureka Hotels: the medallion's photo grows into the sheet,
+  and the details give way to the request form in place. The hall uses it too.
+- Pictures are matched to items by exact name in `src/content/menu-photos.ts`. A photo added in the Studio always wins, and
+  renaming an item in the Studio drops its stand-in picture.
+- Under reduced motion the drinks stand still and nothing follows the scroll.
+
 ## Motion
 
-Almost none, on purpose. Buttons travel 1px on press, eyelets and borders transition
+Almost none, on purpose, outside the home page, restaurant and lounge. Buttons travel 1px on press, eyelets and borders transition
 colour on hover, and the whole set is disabled under `prefers-reduced-motion`. Nothing
-animates on scroll and nothing blocks paint.
+else animates on scroll and nothing blocks paint.
 
 ## Responsive
 

@@ -1,0 +1,32 @@
+# The lounge at night: one glass on black stone. The picture at the top of the lounge page.
+#   bob eval -q --render night.png scripts/lounge-night.pipe
+#   for phones, the same with tall = 1, as night-tall.png
+tall = 0
+
+stone = box(5, 3.2, 0.06, at=(0,1.0,-0.03)) | bevel(all, 0.004, segs=3) | mat("stone", color="#070608", roughness=0.12, rough_var=0, bump=0)
+lip = box(5, 0.004, 0.012, at=(0,-0.602,-0.012)) | mat("brass", roughness=0.25)
+
+# the tumbler, heavy at the foot, with a drink and one large piece of ice
+glass = revolve([(0,0.001),(0.034,0.001),(0.038,0.004),(0.0405,0.03),(0.043,0.092),(0.0425,0.0945),(0.0412,0.0945),(0.0405,0.092),(0.0375,0.032),(0.034,0.021),(0.026,0.018),(0,0.0175)], segs=160) | smooth(40) | mat("glass", ior=1.5)
+drink = revolve([(0,0.0172),(0.0262,0.0177),(0.0343,0.0207),(0.0378,0.032),(0.0391,0.057),(0,0.057)], segs=160) | smooth(40) | mat("water", ior=1.36, transmission=1, roughness=0, color="#c8691c", depth=0.05)
+ice = box(0.036, 0.036, 0.036) | bevel(all, 0.005, segs=4) | rot(14, 9, 32) | move(0.002, 0.0, 0.049) | smooth(40) | mat("glass", ior=1.31, roughness=0.03)
+
+# a decanter behind it, out of focus
+dec = revolve([(0,0.001),(0.05,0.001),(0.058,0.008),(0.062,0.05),(0.058,0.1),(0.03,0.13),(0.017,0.15),(0.016,0.185),(0.024,0.195),(0.0225,0.196),(0.0135,0.186),(0.0145,0.15),(0.027,0.128),(0.053,0.098),(0.057,0.05),(0.052,0.016),(0,0.014)], segs=128, at=(0.13,0.3,0)) | smooth(40) | mat("glass", ior=1.5)
+spirit = revolve([(0,0.0137),(0.0522,0.0157),(0.0573,0.05),(0.0553,0.08),(0,0.08)], segs=128, at=(0.13,0.3,0)) | smooth(40) | mat("water", ior=1.36, roughness=0, color="#c9701f", depth=0.16)
+stopper = sphere(0.021, at=(0.13,0.3,0.212)) | add(cyl(0.012, 0.03, at=(0.13,0.3,0.19))) | smooth(40) | mat("brass", roughness=0.18)
+
+# the room: a bronze wall in fine flutes, lit from below behind the counter, and small lamps far off to the side
+wall = box(9, 0.1, 5, at=(0,1.75,1.5)) | mat("wall", color="#1c140c", roughness=0.6)
+flutes = cyl(0.02, 3, at=[(-3 + i*0.043, 1.7, 0.9) for i in range(141)], segs=20) | smooth(40) | mat("bronze", color="#94763f", metallic=0.85, roughness=0.36)
+_x = 0.05
+light("area", at=(_x,1.52,-0.02), look=(_x,1.72,0.7), power=6, size=(0.7,0.05), color="#ffc27a")
+light("area", at=(_x+0.12,1.0,0.5), look=(_x,1.7,0.35), power=7, size=0.2, color="#ffcb8a")
+world(color="#0a0708", strength=0.12)
+light("area", at=(-0.55,0.05,0.36), look=(0,0,0.05), power=1.6, size=(0.06,0.5), color="#ffe9cd")
+light("area", at=(0.42,0.12,0.3), look=(0,0,0.05), power=0.9, size=(0.05,0.4), color="#ffd29a")
+light("area", at=(0.006,0.07,0.027), look=(-0.02,-0.6,0.05), power=0.0034, size=(0.076,0.045), color="#ff8a2a")
+light("area", at=(0.15,0.42,0.05), look=(0.0,-0.6,0.09), power=0.016, size=(0.14,0.1), color="#ff8a2a")
+light("area", at=(0.0,0.05,0.75), look=(0,0,0), power=1.4, size=0.2, color="#ffe0b5")
+camera((0.045,-0.66,0.125) if tall else (-0.085,-0.6,0.115), (0.05,0,0.085) if tall else (-0.085,0,0.066), fov=27, aperture=0.009, focus=0.6)
+render(size=(900,1350) if tall else (2000,1125), spp=128, bounces=12)

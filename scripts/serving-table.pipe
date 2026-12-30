@@ -1,0 +1,37 @@
+# The three-legged table in the restaurant section of the home page.
+#   bob eval -q --render table.png scripts/serving-table.pipe && node scripts/serving-table-pack.mjs table.png
+# The dishes are laid on it by CSS (DishTable.tsx, `served`), so the camera here and the perspective there must
+# agree: the eye looks at the middle of the table top, 2.2 table widths away, 36 degrees above it.
+d = 1.2          # width of the top
+h = 0.76         # height of the top
+elev = 36
+dist = 2.2 * d
+frame = 2.1      # metres across the picture, at the middle of the top
+
+# walnut top with a rounded edge, and a brass band let into its rim
+edge = [(d/2-0.016+0.016*cos(radians(t)), h-0.016+0.016*sin(radians(t))) for t in linspace(-90,90,19)]
+top = revolve([(0,h-0.032),(d/2-0.03,h-0.032),(d/2-0.018,h-0.032)] + edge + [(d/2-0.018,h),(d/2-0.03,h),(0,h)], segs=320) | smooth() | mat("walnut", color="#3f281c", clearcoat=0.5, roughness=0.32)
+band = torus(d/2-0.004, 0.0075, at=(0,0,h-0.016), segs=320) | smooth() | mat("brass", roughness=0.2)
+inlay = torus(d/2-0.032, 0.0028, at=(0,0,h-0.0008), segs=320) | smooth() | mat("brass", roughness=0.25)
+
+# the turning plate in the middle
+hub = revolve(spline([(0.112,h-0.004),(0.12,h+0.003),(0.112,h+0.008),(0.07,h+0.0075),(0.034,h+0.01),(0.027,h+0.02),(0.017,h+0.029),(0,h+0.032)], 6) + [(0,h-0.004),(0.112,h-0.004)][:1], segs=160) | smooth() | mat("brass", roughness=0.24)
+
+# three legs that sweep in under the top and out to the floor, turned so that all three are seen past the top
+def way(a) = spline([(0.42*cos(radians(a)),0.42*sin(radians(a)),h-0.03), (0.33*cos(radians(a)),0.33*sin(radians(a)),0.5), (0.31*cos(radians(a)),0.31*sin(radians(a)),0.27), (0.57*cos(radians(a)),0.57*sin(radians(a)),0.03)], 10)
+def leg(a) = tube(way(a), linspace(0.05,0.024,31), segs=24)
+_angles = [-83, 16, 164]
+leg_1 = leg(_angles[0]) | smooth() | mat("walnut", color="#3a251a", clearcoat=0.5, roughness=0.35)
+leg_2 = leg(_angles[1]) | smooth() | mat("walnut", color="#3a251a", clearcoat=0.5, roughness=0.35)
+leg_3 = leg(_angles[2]) | smooth() | mat("walnut", color="#3a251a", clearcoat=0.5, roughness=0.35)
+feet = sphere(0.036, at=[(0.577*cos(radians(a)),0.577*sin(radians(a)),0.034) for a in _angles]) | smooth() | mat("brass", roughness=0.2)
+
+# a brass ring ties the legs where they are closest
+ring = torus(0.305, 0.012, at=(0,0,0.29)) | smooth() | mat("brass", roughness=0.2)
+
+world(top="#3a2a1c", horizon="#8a6a48", bottom="#1a120c", strength=0.6)
+light("area", at=(-1.6,-1.4,2.6), look=(0,0,0.6), power=230, size=1.2, color="#fff0dc")
+light("area", at=(1.9,0.9,1.5), look=(0,0,0.4), power=120, size=0.8, color="#ffd08a")
+light("area", at=(0.4,-2.6,0.7), look=(0,0,0.3), power=75, size=1.4, color="#ffe9cf")
+camera((0, -dist*cos(radians(elev)), h + dist*sin(radians(elev))), (0,0,h), fov=2*degrees(atan(frame/2/dist)))
+render(size=(2000,2000), spp=96, transparent=true)

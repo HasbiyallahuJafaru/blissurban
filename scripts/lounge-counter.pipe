@@ -1,0 +1,12 @@
+# The wall and the counter of lounge-night.pipe with nothing on it: the ground behind the shelf of drinks and in the lounge's sheets.
+#   bob eval -q --render counter.png scripts/lounge-counter.pipe
+stone = box(9, 3.2, 0.06, at=(0,1.0,-0.03)) | bevel(all, 0.004, segs=3) | mat("stone", color="#070608", roughness=0.16, rough_var=0, bump=0)
+lip = box(9, 0.006, 0.008, at=(0,-0.603,-0.012)) | mat("brass", roughness=0.3)
+wall = box(9, 0.1, 5, at=(0,1.75,1.5)) | mat("wall", color="#1c140c", roughness=0.6)
+flutes = cyl(0.02, 3, at=[(-3 + i*0.043, 1.7, 0.9) for i in range(141)], segs=20) | smooth(40) | mat("bronze", color="#94763f", metallic=0.85, roughness=0.36)
+light("area", at=(0,1.52,-0.02), look=(0,1.72,0.7), power=5, size=(1.6,0.05), color="#ffc27a")
+light("area", at=(0,1.0,0.75), look=(0,1.7,0.35), power=5, size=(0.9,0.2), color="#ffcb8a")
+light("area", at=(0,-1.6,0.9), look=(0,-0.6,0), power=5, size=(2.2,0.1), color="#ffd9a0")
+world(color="#0a0708", strength=0.12)
+camera((0,-2.3,0.36), (0,0,0.2), fov=32, aperture=0.03, focus=1.75)
+render(size=(2000,1040), spp=96, bounces=6)

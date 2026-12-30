@@ -62,8 +62,8 @@ the verdict, and DESIGN.md
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-NG" className={`${bodoni.variable} ${archivo.variable} h-full`}>
-      <body className="relative min-h-full">
+    <html lang="en-NG" className={`${bodoni.variable} ${archivo.variable}`}>
+      <body className="relative min-h-dvh">
         <div hidden dangerouslySetInnerHTML={{ __html: CONTRACT }} />
         {children}
       </body>
