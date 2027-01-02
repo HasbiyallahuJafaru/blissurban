@@ -89,7 +89,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
   }
 
   return (
-    <form onSubmit={onSubmit} className="plate relative p-6 lg:p-8">
+    <form method="post" onSubmit={onSubmit} className="plate relative p-6 lg:p-8">
       <Honeypot />
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -124,7 +124,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
             name="guests"
             required
             min={1}
-            max={hall ? 1000 : 12}
+            max={hall ? 1000 : Math.max(...rooms.map((r) => r.capacity || 2))}
             defaultValue={hall ? 50 : 1}
             className="tabular"
           />
@@ -152,7 +152,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
         {/* ------------------------------------------- airport / city transfer */}
         <div className="foil-t sm:col-span-2 sm:pt-7">
           <fieldset>
-            <legend className="mb-3 block text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
+            <legend className="mb-3 block text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
               Do you need a driver?
             </legend>
 
@@ -164,10 +164,10 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
                   role="radio"
                   aria-checked={transfer === key}
                   onClick={() => setTransfer(key)}
-                  className={`press rounded-full border px-3 py-2.5 text-[0.66rem] font-bold uppercase tracking-widest ${
+                  className={`press rounded-full border px-3 py-2.5 text-[0.6875rem] font-bold uppercase tracking-widest ${
                     transfer === key
                       ? "border-ink bg-ink text-paper"
-                      : "border-ink/25 text-ink-2 hover:border-ink/60 hover:text-ink"
+                      : "border-ink/40 text-ink-2 hover:border-ink/60 hover:text-ink"
                   }`}
                 >
                   {TRANSFER[key].label}

@@ -99,7 +99,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
   }
 
   return (
-    <form onSubmit={onSubmit} className="plate relative p-6 lg:p-8">
+    <form method="post" onSubmit={onSubmit} className="plate relative p-6 lg:p-8">
       <Honeypot />
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -135,7 +135,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
 
         <div className="sm:col-span-2">
           <fieldset>
-            <legend className="mb-3 block text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
+            <legend className="mb-3 block text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
               One way or return?
             </legend>
             <div role="radiogroup" aria-label="Trip" className="grid grid-cols-2 gap-2">
@@ -146,10 +146,10 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
                   role="radio"
                   aria-checked={trip === key}
                   onClick={() => setTrip(key)}
-                  className={`press rounded-full border px-3 py-2.5 text-[0.66rem] font-bold uppercase tracking-widest ${
+                  className={`press rounded-full border px-3 py-2.5 text-[0.6875rem] font-bold uppercase tracking-widest ${
                     trip === key
                       ? "border-ink bg-ink text-paper"
-                      : "border-ink/25 text-ink-2 hover:border-ink/60 hover:text-ink"
+                      : "border-ink/40 text-ink-2 hover:border-ink/60 hover:text-ink"
                   }`}
                 >
                   {TRIP[key].label}

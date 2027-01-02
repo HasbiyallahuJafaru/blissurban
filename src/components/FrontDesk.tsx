@@ -1,3 +1,4 @@
+import { telHref } from "@/lib/format";
 import { MAP } from "@/lib/seo";
 import type { SiteSettings } from "@/sanity/lib/types";
 
@@ -12,11 +13,10 @@ const PATHS = {
 
 /** Every way to reach the front desk, as one row of named buttons in the footer. */
 export function FrontDesk({ settings }: { settings: SiteSettings }) {
-  const tel = (n: string) => `tel:${n.replace(/\s/g, "")}`;
   const ways: { name: string; icon: keyof typeof PATHS; href: string; about: string }[] = [
     { name: "Directions", icon: "map", href: MAP, about: settings.address },
-    { name: "Call", icon: "call", href: tel(settings.phone), about: settings.phone },
-    ...(settings.phoneAlt ? [{ name: "Line two", icon: "second" as const, href: tel(settings.phoneAlt), about: settings.phoneAlt }] : []),
+    { name: "Call", icon: "call", href: telHref(settings.phone), about: settings.phone },
+    ...(settings.phoneAlt ? [{ name: "Line two", icon: "second" as const, href: telHref(settings.phoneAlt), about: settings.phoneAlt }] : []),
     { name: "WhatsApp", icon: "whatsapp", href: `https://wa.me/${settings.whatsapp}`, about: "Message the front desk" },
     { name: "Email", icon: "email", href: `mailto:${settings.email}`, about: settings.email },
   ];
@@ -33,7 +33,7 @@ export function FrontDesk({ settings }: { settings: SiteSettings }) {
                 title={about}
                 aria-label={`${name}: ${about}`}
                 {...(away ? { target: "_blank", rel: "noopener" } : null)}
-                className="press group flex flex-col items-center gap-2 rounded-lg py-2 text-[0.52rem] text-ink-2 hover:text-ink sm:text-[0.57rem]"
+                className="press group flex flex-col items-center gap-2 rounded-lg py-2 text-[0.6875rem] text-ink-2 hover:text-ink sm:text-[0.6875rem]"
               >
                 <span className="grid size-8.5 place-items-center rounded-full border border-gold/50 text-gold-bright transition-colors duration-200 group-hover:border-gold-bright group-hover:bg-gold-bright group-hover:text-on-gold sm:size-10.5">
                   <svg viewBox="0 0 256 256" aria-hidden fill="currentColor" className="size-4 sm:size-4.5">

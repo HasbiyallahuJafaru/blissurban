@@ -50,7 +50,7 @@ export default async function LoungePage() {
             <em className="block font-normal italic text-gold-bright">when the day is done.</em>
           </h1>
           <p className="rise mt-5 max-w-sm text-[0.98rem] leading-[1.75] text-ink">
-            Cold beer, good bottles, or something soft if you are driving. Served at your table or up in your room.
+            Cold beer, good bottles, or something soft if you are driving. Served at your table or up in your room. Alcohol only to guests 18 and over.
           </p>
         </div>
       </section>

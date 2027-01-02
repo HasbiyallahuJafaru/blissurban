@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plate } from "./Plate";
 import type { Source } from "@/sanity/lib/image";
 
@@ -23,6 +23,9 @@ export function HeroVideo({ poster, alt }: { poster: Source | null; alt: string 
   /** Which source has buffered enough to show, rather than a bare boolean, so
    *  swapping size never reveals a half-loaded frame. */
   const [readySrc, setReadySrc] = useState<string | null>(null);
+
+  const video = useRef<HTMLVideoElement>(null);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 768px)");
@@ -49,6 +52,9 @@ export function HeroVideo({ poster, alt }: { poster: Source | null; alt: string 
           // Keying on the source remounts the element, so the browser loads
           // the new file instead of holding on to the old one.
           key={src}
+          ref={video}
+          onPlay={() => setPaused(false)}
+          onPause={() => setPaused(true)}
           aria-hidden
           autoPlay
           muted
@@ -62,6 +68,15 @@ export function HeroVideo({ poster, alt }: { poster: Source | null; alt: string 
         >
           <source src={src} type="video/mp4" />
         </video>
+      ) : null}
+      {src ? (
+        <button
+          type="button"
+          onClick={() => (video.current?.paused ? video.current.play() : video.current?.pause())}
+          className="press absolute bottom-4 right-4 z-10 rounded-full border border-ink/40 bg-paper/70 px-4 py-2 text-xs text-ink"
+        >
+          {paused ? "Play video" : "Pause video"}
+        </button>
       ) : null}
     </>
   );

@@ -83,7 +83,8 @@ export function roomsSchema(rooms: Room[]) {
       "@type": "ListItem",
       position: i + 1,
       item: {
-        "@type": room.kind === "hall" ? "EventVenue" : "HotelRoom",
+        // Product as well, because schema.org allows offers on it and not on a room.
+        "@type": [room.kind === "hall" ? "EventVenue" : "HotelRoom", "Product"],
         name: room.name,
         ...(room.description ? { description: room.description } : {}),
         ...(room.bed ? { bed: room.bed } : {}),

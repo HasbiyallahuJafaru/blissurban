@@ -49,9 +49,9 @@ export async function postNotify(
 }
 
 const wellClass =
-  "w-full rounded-sm border border-ink/18 bg-paper px-4 py-3 text-[0.95rem] text-ink " +
+  "w-full rounded-sm border border-ink/40 bg-paper px-4 py-3 text-[0.95rem] text-ink " +
   "shadow-[inset_0_1px_3px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] " +
-  "placeholder:text-ink-3/70 transition focus:border-gold";
+  "placeholder:text-ink-3 transition user-invalid:border-gold-bright focus:border-gold";
 
 export function Field({
   label,
@@ -64,7 +64,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
+      <span className="mb-2 block text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
         {label}
       </span>
       {children}

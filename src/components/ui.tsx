@@ -19,7 +19,7 @@ export function Knot({ className = "" }: { className?: string }) {
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p
-      className={`flex items-center gap-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.24em] ${className}`}
+      className={`flex items-center gap-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.24em] ${className}`}
     >
       <Knot />
       {children}

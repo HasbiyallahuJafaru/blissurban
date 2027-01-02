@@ -1,3 +1,4 @@
+import { telHref } from "@/lib/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DishTable } from "@/components/DishTable";
@@ -132,6 +133,15 @@ export default async function HomePage() {
               </em>
             </h1>
           </div>
+          <div className="mt-9 flex flex-wrap justify-center gap-3 sm:hidden">
+            <PillLink href="/rooms">Reserve a room</PillLink>
+            <a
+              href={telHref(settings.phone)}
+              className="press inline-flex items-center rounded-full border border-ink/40 px-6 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink"
+            >
+              Call the desk
+            </a>
+          </div>
         </div>
       </section>
 
@@ -207,6 +217,9 @@ export default async function HomePage() {
                 <div className="mt-6 text-center">
                   <p className="display text-lg text-ink lg:text-xl">{s.label}</p>
                   <p className="mx-auto mt-2 max-w-56 text-[0.8rem] leading-[1.65] text-ink-2">{s.note}</p>
+                  {s.href !== "/restaurant" && "local" in s && !(s.image && settings[s.image]) ? (
+                    <p className="mt-1 text-xs text-ink-3">Picture for illustration</p>
+                  ) : null}
                   <Eyelet className="mx-auto mt-4" />
                 </div>
               </Link>
@@ -227,7 +240,7 @@ export default async function HomePage() {
       <section id="kitchen" className="on-ink mt-24 scroll-mt-20 overflow-x-clip lg:mt-32">
         <div className="mx-auto max-w-380 px-5 py-16 lg:px-12 lg:py-14">
           <DishTable served dishes={onTable(dishes)}>
-            <p className="text-[0.64rem] font-semibold uppercase tracking-[0.24em] text-gold-bright">
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.24em] text-gold-bright">
               {settings.promoEyebrow}
             </p>
             <h2 className="display mt-5 text-[clamp(2.2rem,3.3vw,3.2rem)] leading-[1.04] text-ink">
@@ -266,7 +279,7 @@ export default async function HomePage() {
             <div>
               <dt className="text-[0.85rem] text-ink-3">Telephone</dt>
               <dd className="tabular display mt-1.5 text-xl text-ink">
-                <a href={`tel:${settings.phone.replace(/\s/g, "")}`} className="py-2 hover:text-gold-bright">
+                <a href={telHref(settings.phone)} className="py-2 hover:text-gold-bright">
                   {settings.phone}
                 </a>
               </dd>

@@ -143,9 +143,9 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 rounded-full border border-ink/20 p-1">
+              <div className="flex items-center gap-1 rounded-full border border-ink/40 p-1">
                 <button
-                  onClick={() => setQty(l.id, l.qty - 1)}
+                  onClick={() => (l.qty > 1 || confirm(`Remove ${l.name} from your order?`)) && setQty(l.id, l.qty - 1)}
                   aria-label={`Remove one ${l.name}`}
                   className="press grid size-9 place-items-center rounded-full text-gold-deep hover:bg-paper-2 sm:size-8"
                 >
@@ -169,7 +169,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
         </ul>
 
         <div className="rule-ink mt-2 flex items-baseline justify-between pt-5">
-          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-ink-2">Total</span>
+          <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-ink-2">Total</span>
           <span className="tabular display text-3xl text-gold-deep">{naira(total)}</span>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink-2">
@@ -181,7 +181,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
       </div>
 
       {/* ---------------------------------------------------------- details */}
-      <form onSubmit={onSubmit} className="plate relative h-fit min-w-0 p-6 lg:p-8">
+      <form method="post" onSubmit={onSubmit} className="plate relative h-fit min-w-0 p-6 lg:p-8">
         <Honeypot />
         <h2 className="display text-xl text-ink">
           {laundryOnly ? "Where do we collect it?" : "Where is it going?"}
@@ -191,7 +191,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
           <div
             role="radiogroup"
             aria-label="Where is it going?"
-            className="mt-5 grid grid-cols-3 gap-1 rounded-full border border-ink/20 p-1"
+            className="mt-5 grid grid-cols-3 gap-1 rounded-full border border-ink/40 p-1"
           >
             {(Object.keys(PLACE) as Array<keyof typeof PLACE>).map((key) => (
               <button
@@ -200,7 +200,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
                 role="radio"
                 aria-checked={fulfilment === key}
                 onClick={() => setFulfilment(key)}
-                className={`press rounded-full py-2.5 text-[0.66rem] font-bold uppercase tracking-widest ${
+                className={`press rounded-full py-2.5 text-[0.6875rem] font-bold uppercase tracking-widest ${
                   fulfilment === key ? "foil-fill text-paper" : "text-ink-2 hover:text-ink"
                 }`}
               >
@@ -210,6 +210,9 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
           </div>
         )}
 
+        {lines.some((l) => l.section === "lounge") ? (
+          <p className="mt-4 text-xs text-ink-2">Alcohol is served only to guests 18 and over.</p>
+        ) : null}
         <div className="mt-6 grid gap-5">
           <Field label={place.label} hint={place.hint}>
             <Input

@@ -80,7 +80,7 @@ export function MenuSection({
             >
               <Plate
                 src={heroSrc ?? (heroPhoto ? unsplash(heroPhoto, 2000) : null)}
-                alt={`The ${section} at Bliss Urban`}
+                alt={heroBeside ? "" : `The ${section} at Bliss Urban`}
                 seed={`${section}-hero`}
                 sizes="100vw"
                 priority
@@ -107,6 +107,8 @@ export function MenuSection({
             )}
           </>
         ) : null}
+        {/* heroBeside is only set while a stand-in picture is showing. */}
+        {heroBeside ? <p className="absolute bottom-2 right-4 z-10 text-xs text-ink-2">Picture for illustration</p> : null}
 
         <div
           className={`relative mx-auto w-full max-w-380 px-5 pb-14 lg:px-12 lg:pb-16 lg:pt-40 ${heroBeside ? "pt-84 md:max-lg:pt-116" : "pt-32"}`}
@@ -152,7 +154,7 @@ export function MenuSection({
               <div className="grid gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-3">
                   <div className="clearing w-fit lg:sticky lg:top-28">
-                    <span className="tabular text-[0.62rem] font-semibold text-gold">
+                    <span className="tabular text-[0.6875rem] font-semibold text-gold">
                       {step(gi)}
                     </span>
                     <h2 className="display mt-2 text-[clamp(1.6rem,2.8vw,2.2rem)] leading-tight text-ink">

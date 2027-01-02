@@ -44,3 +44,6 @@ export const addDays = (iso: string, n: number) => {
 
 /** A date that exists, so 2027-02-30 is refused. */
 export const isDay = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && addDays(iso, 0) === iso;
+
+/** A dialable link: local numbers gain the country code so they work from abroad. */
+export const telHref = (n: string) => `tel:${n.replace(/\s/g, "").replace(/^0/, "+234")}`;

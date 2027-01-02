@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { picture } from "@/sanity/lib/image";
 import type { Room } from "@/sanity/lib/types";
 import { Plate } from "./Plate";
@@ -12,7 +12,15 @@ export function RoomCard({ room, whatsapp, priority }: { room: Room; whatsapp: s
   const viewer = useRef<ViewerHandle>(null);
   const photo = useRef<HTMLSpanElement>(null);
   const cover = picture(room.image, room.photo, 900);
-  const open = () => viewer.current?.open(photo.current);
+  const anchor = `room-${room._id}`;
+  const open = () => {
+    history.replaceState(null, "", `#${anchor}`);
+    viewer.current?.open(photo.current);
+  };
+  // A shared link opens straight on its room.
+  useEffect(() => {
+    if (location.hash === `#${anchor}`) viewer.current?.open(null);
+  }, [anchor]);
 
   return (
     <>

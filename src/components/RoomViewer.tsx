@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { picture, unsplash } from "@/sanity/lib/image";
-import type { Room } from "@/sanity/lib/types";
+import { CHARGES_NOTE, type Room } from "@/sanity/lib/types";
 import { Gallery, type GalleryHandle, type Shot } from "./Gallery";
 import { Sheet } from "./Sheet";
 import { ArrowRight, PillButton, Rate, unitFor } from "./ui";
@@ -118,7 +118,10 @@ export function RoomViewer({ room, whatsapp, ref }: { room: Room; whatsapp: stri
       wide
       /* The form scrolls whole: beside a photo that stays, the keyboard would leave it no room. */
       still={view === "room"}
-      onClose={close}
+      onClose={() => {
+        history.replaceState(null, "", location.pathname);
+        close();
+      }}
       picture={<Gallery ref={gallery} name={room.name} shots={shots} primed={primed} placeholder={placeholder} />}
       footer={
         view === "room" ? (
@@ -167,6 +170,7 @@ export function RoomViewer({ room, whatsapp, ref }: { room: Room; whatsapp: stri
                   </div>
                 ))}
               </dl>
+              {hall ? null : <p className="mt-7 max-w-md text-sm text-ink-3">{CHARGES_NOTE}</p>}
               {room.amenities.length ? (
                 <p className="mt-7 max-w-md leading-relaxed text-ink-2">
                   <span className="text-ink">In this room: </span>

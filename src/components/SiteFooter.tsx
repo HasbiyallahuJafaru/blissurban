@@ -45,7 +45,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
       <div className="mx-auto grid max-w-380 gap-14 px-5 py-14 lg:grid-cols-[1.8fr_1fr_1fr_1fr_1fr] lg:px-12 lg:py-20">
         <div className="text-center lg:text-left">
           <p className="display text-3xl text-ink">Bliss Urban</p>
-          <p className="mt-2 inline-block border-t border-gold-bright/50 pt-2 text-[0.55rem] font-semibold uppercase tracking-[0.32em] text-gold-bright">
+          <p className="mt-2 inline-block border-t border-gold-bright/50 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.32em] text-gold-bright">
             Hotels &amp; Suites
           </p>
           <p className="mt-8 hidden max-w-xs text-sm leading-[1.8] text-ink-2 lg:block">
@@ -55,7 +55,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
 
         {COLUMNS.map((col) => (
           <div key={col.title} className="hidden lg:block">
-            <h2 className="flex items-center gap-2 text-[0.64rem] font-semibold uppercase tracking-[0.22em] text-gold-bright">
+            <h2 className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.22em] text-gold-bright">
               <Knot />
               {col.title}
             </h2>

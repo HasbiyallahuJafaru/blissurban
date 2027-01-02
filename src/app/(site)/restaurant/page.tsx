@@ -33,7 +33,7 @@ export default async function RestaurantPage() {
               Pepper soup, the way
               <em className="block font-normal italic text-gold-deep">it should taste.</em>
             </h1>
-            <p className="rise mt-3 max-w-sm text-[0.92rem] leading-normal text-ink-2 lg:mt-5 lg:text-[0.98rem] lg:leading-[1.75] [@media(max-width:63.99rem)_and_(max-height:620px)]:hidden">
+            <p className="rise mt-3 max-w-sm text-[0.92rem] leading-normal text-ink-2 lg:mt-5 lg:text-[0.98rem] lg:leading-[1.75]">
               Everything is cooked to order. Turn the table, add what you like, and tell us where to bring it.
             </p>
           </DishTable>

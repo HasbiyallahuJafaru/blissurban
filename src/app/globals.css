@@ -15,6 +15,10 @@
    light button reads `bg-ink text-paper`.
    ------------------------------------------------------------------ */
 
+:root {
+  color-scheme: dark;
+}
+
 @theme {
   --color-paper: #0a090c;
   --color-paper-2: #121016;
