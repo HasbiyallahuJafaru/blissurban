@@ -16,20 +16,19 @@ import { ArrowRight, Eyebrow, PillButton, Rate, unitFor } from "./ui";
 export function HallCard({ hall, whatsapp }: { hall: Room; whatsapp: string }) {
   const viewer = useRef<ViewerHandle>(null);
   const photo = useRef<HTMLDivElement>(null);
+  const art = picture(hall.image, hall.photo, 1000);
 
   return (
     <>
       <div className="plate-sunk grid items-center gap-10 p-9 lg:grid-cols-12 lg:gap-14 lg:p-14">
-        <div ref={photo} className="aspect-16/10 overflow-hidden rounded-sm border border-ink/12 lg:col-span-5 lg:aspect-4/3">
-          <Plate
-            src={picture(hall.image, hall.photo, 1000)}
-            alt={hall.name}
-            seed="bliss-hall"
-            sizes="(min-width: 1024px) 42vw, 100vw"
-          />
-        </div>
+        {/* Shown once the hall has a real photograph; a drawn placeholder looks unfinished. */}
+        {art ? (
+          <div ref={photo} className="aspect-16/10 overflow-hidden rounded-sm border border-ink/12 lg:col-span-5 lg:aspect-4/3">
+            <Plate src={art} alt={hall.name} seed="bliss-hall" sizes="(min-width: 1024px) 42vw, 100vw" />
+          </div>
+        ) : null}
 
-        <div className="lg:col-span-7">
+        <div className={art ? "lg:col-span-7" : "lg:col-span-12"}>
           <Eyebrow className="text-gold-deep">Events</Eyebrow>
           <h2 className="display mt-6 text-[clamp(1.9rem,3.8vw,2.8rem)] leading-[1.05] text-ink">
             {hall.name},

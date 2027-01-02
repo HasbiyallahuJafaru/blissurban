@@ -65,5 +65,9 @@ export function setQty(id: string, qty: number) {
 
 export const clearCart = () => commit([]);
 
+/** Takes out the lines the server named and reprices the ones that moved. */
+export const reconcile = (remove: string[], prices: Record<string, number>) =>
+  commit(lines.filter((l) => !remove.includes(l.id)).map((l) => ({ ...l, price: prices[l.id] ?? l.price })));
+
 export const cartTotal = (ls: CartLine[]) => ls.reduce((sum, l) => sum + l.price * l.qty, 0);
 export const cartCount = (ls: CartLine[]) => ls.reduce((sum, l) => sum + l.qty, 0);

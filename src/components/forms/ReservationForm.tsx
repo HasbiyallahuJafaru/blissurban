@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { naira, asDate, asTime } from "@/lib/format";
+import { addDays, naira, asDate, asTime, today } from "@/lib/format";
 import { CHARGES_NOTE, rate, type Room } from "@/sanity/lib/types";
 import { PillButton, unitFor } from "../ui";
-import { DateInput, TimeInput, Field, Honeypot, Input, Result, Select, Textarea, postNotify, nowMs, type Submission } from "./fields";
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { DateInput, TimeInput, Field, Honeypot, Input, PrivacyNote, Result, Select, Textarea, postNotify, nowMs, type Submission } from "./fields";
 
 /** Airport and city transfers, in either direction or both. */
 const TRANSFER = {
@@ -25,6 +23,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
   const [state, setState] = useState<Submission>({ status: "idle" });
   const [transfer, setTransfer] = useState<TransferKey>("none");
   const [fallback, setFallback] = useState("");
+  const [checkIn, setCheckIn] = useState(today);
   // Recorded in an effect, not during render, so the component stays pure.
   const opened = useRef(0);
   useEffect(() => {
@@ -46,7 +45,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
           }.`;
 
     setFallback(
-      `Hello Bliss Urban, I would like to request the ${room?.name ?? "room"} from ${asDate(get("checkIn"))} to ${asDate(get("checkOut"))} for ${get("guests")} guest(s).${transferLine} My name is ${get("name")}, ${get("phone")}.`,
+      `Hello Bliss Urban, I would like to request the ${room?.name ?? "room"} from ${asDate(get("checkIn"))} to ${asDate(get("checkOut"))} for ${get("guests")} guest(s).${transferLine} My name is ${get("name")}, ${get("phone")}.${get("note") ? `\nNote: ${get("note")}` : ""}`,
     );
 
     setState({ status: "sending" });
@@ -62,19 +61,20 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
       name: get("name"),
       phone: get("phone"),
       note: get("note") || undefined,
-      company: get("company"),
+      hp: get("hp"),
       elapsed: nowMs() - opened.current,
     });
 
     if (result.ok) {
       setState({ status: "sent", ref: result.ref });
       form.reset();
+      setCheckIn(today());
     } else {
       setState({ status: "failed", error: result.error });
     }
   }
 
-  if (state.status === "sent" || state.status === "failed") {
+  if (state.status === "sent") {
     return (
       <Result
         state={state}
@@ -112,10 +112,10 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
         </div>
 
         <Field label={hall ? "Event date" : "Check in"}>
-          <DateInput name="checkIn" required min={today()} defaultValue={today()} />
+          <DateInput name="checkIn" required min={today()} defaultValue={today()} onChange={setCheckIn} />
         </Field>
         <Field label={hall ? "Until" : "Check out"} hint={hall ? "Same day is fine." : undefined}>
-          <DateInput name="checkOut" required min={today()} />
+          <DateInput name="checkOut" required min={hall ? checkIn : addDays(checkIn, 1)} />
         </Field>
 
         <Field label={hall ? "Guests expected" : "Guests"}>
@@ -138,6 +138,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
             <Input
               type="tel"
               name="phone"
+              pattern="[\+0-9 \(\)\-]{7,25}"
               required
               minLength={7}
               maxLength={25}
@@ -204,6 +205,12 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
         </div>
       </div>
 
+      {state.status === "failed" ? (
+        <div className="mt-6">
+          <Result state={state} whatsapp={whatsapp} fallbackText={fallback} />
+        </div>
+      ) : null}
+
       <PillButton type="submit" disabled={state.status === "sending"} className="mt-7 w-full">
         {state.status === "sending" ? "Sending" : "Send request"}
       </PillButton>
@@ -211,6 +218,7 @@ export function ReservationForm({ rooms, whatsapp }: { rooms: Room[]; whatsapp: 
       <p className="mt-4 text-center text-xs leading-relaxed text-ink-2">
         This is a request, not a booking. No card details, no payment. A person confirms by phone.
       </p>
+      <PrivacyNote />
     </form>
   );
 }

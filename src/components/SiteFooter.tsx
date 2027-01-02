@@ -76,6 +76,9 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         <div className="mx-auto flex max-w-380 flex-col items-center gap-5 px-5 pb-8 pt-10 text-center text-xs text-ink-3 lg:px-12">
           <FrontDesk settings={settings} />
           <p>© {new Date().getFullYear()} Bliss Urban Hotels &amp; Suites Ltd, Barnawa, Kaduna.</p>
+          <Link href="/privacy" className="px-3 py-1 underline underline-offset-2 hover:text-ink">
+            Privacy
+          </Link>
           <a
             href="https://hasbiyallahu.xyz"
             target="_blank"

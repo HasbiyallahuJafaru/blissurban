@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { asDate, asTime, naira } from "@/lib/format";
+import { asDate, asTime, naira, today } from "@/lib/format";
 import type { MenuItem } from "@/sanity/lib/types";
 import { PillButton } from "../ui";
-import { DateInput, TimeInput, Field, Honeypot, Input, Result, Select, Textarea, postNotify, nowMs, type Submission } from "./fields";
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { DateInput, TimeInput, Field, Honeypot, Input, PrivacyNote, Result, Select, Textarea, postNotify, nowMs, type Submission } from "./fields";
 
 const TRIP = {
   oneWay: { label: "One way", blurb: "A single run to the destination." },
@@ -47,7 +45,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
       `Hello Bliss Urban, I would like to book a car: ${route?.name ?? "a route"}` +
         ` (${TRIP[trip].label.toLowerCase()}) on ${asDate(get("date"))} at ${asTime(get("time"))}` +
         `, picking up from ${get("pickup")}, ${get("passengers")} passenger(s).` +
-        ` My name is ${get("name")}, ${get("phone")}.`,
+        ` My name is ${get("name")}, ${get("phone")}.${get("note") ? `\nNote: ${get("note")}` : ""}`,
     );
 
     setState({ status: "sending" });
@@ -62,7 +60,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
       name: get("name"),
       phone: get("phone"),
       note: get("note") || undefined,
-      company: get("company"),
+      hp: get("hp"),
       elapsed: nowMs() - opened.current,
     });
 
@@ -75,7 +73,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
     }
   }
 
-  if (state.status === "sent" || state.status === "failed") {
+  if (state.status === "sent") {
     return (
       <Result
         state={state}
@@ -174,6 +172,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
             <Input
               type="tel"
               name="phone"
+              pattern="[\+0-9 \(\)\-]{7,25}"
               required
               minLength={7}
               maxLength={25}
@@ -191,6 +190,12 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
         </div>
       </div>
 
+      {state.status === "failed" ? (
+        <div className="mt-6">
+          <Result state={state} whatsapp={whatsapp} fallbackText={fallback} />
+        </div>
+      ) : null}
+
       <PillButton type="submit" disabled={state.status === "sending"} className="mt-7 w-full">
         {state.status === "sending"
           ? "Sending"
@@ -203,6 +208,7 @@ export function CarHireForm({ routes, whatsapp }: { routes: MenuItem[]; whatsapp
         This is a request, not a booking. No card details, no payment. The front desk confirms the fare
         and the driver by phone.
       </p>
+      <PrivacyNote />
     </form>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { asDate, asTime } from "@/lib/format";
 
@@ -15,21 +16,34 @@ export type Submission =
   | { status: "sent"; ref: string }
   | { status: "failed"; error: string };
 
+export type Refusal = {
+  ok: false;
+  error: string;
+  /** Cart ids that can no longer be ordered, new prices by id, and ids already at a desk. */
+  unavailable?: string[];
+  prices?: Record<string, number>;
+  delivered?: string[];
+};
+
 export async function postNotify(
   body: unknown,
-): Promise<{ ok: true; ref: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; ref: string } | Refusal> {
   try {
     const res = await fetch("/api/notify", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(35_000),
     });
     const json = await res.json().catch(() => null);
     if (!res.ok || !json?.ok) {
-      return { ok: false, error: json?.error ?? "Something went wrong. Please try again." };
+      return { ...json, ok: false, error: json?.error ?? "Something went wrong. Please try again." };
     }
     return { ok: true, ref: json.ref as string };
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      return { ok: false, error: "No answer yet. It may have arrived, so call the desk before sending again." };
+    }
     return { ok: false, error: "No connection. Check your network and try again." };
   }
 }
@@ -82,11 +96,13 @@ export function DateInput({
   required,
   min,
   defaultValue = "",
+  onChange,
 }: {
   name: string;
   required?: boolean;
   min?: string;
   defaultValue?: string;
+  onChange?: (value: string) => void;
 }) {
   const [value, setValue] = useState(defaultValue);
   const ref = useRef<HTMLInputElement>(null);
@@ -110,13 +126,16 @@ export function DateInput({
         required={required}
         min={min}
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => {
+          setValue(e.target.value);
+          onChange?.(e.target.value);
+        }}
         onClick={openPicker}
-        className={`${wellClass} text-transparent [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
+        className={`${wellClass} peer text-transparent focus:text-ink [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[0.95rem] tabular"
+        className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[0.95rem] tabular peer-focus:invisible"
       >
         {value ? <span className="text-ink">{asDate(value)}</span> : <span className="text-ink-3/70">dd/mm/yyyy</span>}
       </span>
@@ -153,11 +172,11 @@ export function TimeInput({
             /* the input handles it on its own */
           }
         }}
-        className={`${wellClass} text-transparent [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
+        className={`${wellClass} peer text-transparent focus:text-ink [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:opacity-70 [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[0.95rem] tabular"
+        className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[0.95rem] tabular peer-focus:invisible"
       >
         {value ? <span className="text-ink">{asTime(value)}</span> : <span className="text-ink-3/70">--:-- am</span>}
       </span>
@@ -173,13 +192,16 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   return <textarea {...props} className={`${wellClass} ${props.className ?? ""}`} />;
 }
 
-/** Off-screen but not display:none, so bots that skip hidden fields still fill it. */
+/**
+ * Off-screen but not display:none, so bots that skip hidden fields still fill
+ * it. The name means nothing on purpose: autofill would fill a "company" field.
+ */
 export function Honeypot() {
   return (
     <div aria-hidden className="absolute left-[-9999px] top-0 h-px w-px overflow-hidden">
       <label>
-        Company
-        <input name="company" tabIndex={-1} autoComplete="off" />
+        Leave this empty
+        <input name="hp" tabIndex={-1} autoComplete="off" />
       </label>
     </div>
   );
@@ -194,11 +216,11 @@ export function Result({
   state: Submission;
   whatsapp: string;
   fallbackText: string;
-  onReset: () => void;
+  onReset?: () => void;
 }) {
   if (state.status === "sent") {
     return (
-      <div className="plate p-8 text-center">
+      <div role="status" className="plate p-8 text-center">
         <p className="display text-2xl text-ink">Sent to the front desk</p>
         <p className="mx-auto mt-4 max-w-sm text-sm leading-[1.75] text-ink-2">
           Your reference is{" "}
@@ -217,28 +239,34 @@ export function Result({
 
   if (state.status === "failed") {
     return (
-      <div className="plate border-gold/60 p-8">
+      <div role="alert" className="rounded-sm border border-gold/60 p-5">
         <p className="text-sm font-semibold text-ink">{state.error}</p>
-        <p className="mt-2.5 text-sm leading-[1.75] text-ink-2">
-          Send it on WhatsApp instead and the front desk will pick it up there.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <a
-            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(fallbackText)}`}
-            className="press rounded-full bg-ink px-6 py-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-paper"
-          >
-            Open WhatsApp
-          </a>
-          <button
-            onClick={onReset}
-            className="press rounded-full border border-ink/25 px-6 py-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink hover:bg-paper-2"
-          >
-            Try again
-          </button>
-        </div>
+        {fallbackText ? (
+          <>
+            <p className="mt-2 text-sm leading-[1.75] text-ink-2">
+              Your details are still here. Try again, or send it on WhatsApp.
+            </p>
+            <a
+              href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(fallbackText)}`}
+              className="press mt-4 inline-block rounded-full border border-ink/25 px-6 py-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink hover:bg-paper-2"
+            >
+              Open WhatsApp
+            </a>
+          </>
+        ) : null}
       </div>
     );
   }
 
   return null;
+}
+
+export function PrivacyNote() {
+  return (
+    <p className="mt-2 text-center text-xs text-ink-2">
+      <Link href="/privacy" className="underline underline-offset-2">
+        How we use your details
+      </Link>
+    </p>
+  );
 }

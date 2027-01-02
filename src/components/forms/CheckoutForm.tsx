@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cartTotal, clearCart, setQty, useCart } from "@/lib/cart";
+import { cartTotal, clearCart, reconcile, setQty, useCart } from "@/lib/cart";
 import { naira } from "@/lib/format";
 import { PillButton, PillLink } from "../ui";
-import { Field, Honeypot, Input, Result, Textarea, postNotify, nowMs, type Submission } from "./fields";
+import { Field, Honeypot, Input, PrivacyNote, Result, Textarea, postNotify, nowMs, type Submission } from "./fields";
 
 const PLACE = {
   room: { label: "Room number", placeholder: "204", hint: "We bring it up on a tray." },
@@ -44,31 +44,43 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
     setFallback(
       `Hello Bliss Urban, I would like to ${laundryOnly ? "send out laundry" : "order"}:\n${lines
         .map((l) => `${l.qty} x ${l.name}`)
-        .join("\n")}\nTotal ${naira(total)}\n${place.label}: ${get("place")}\nName: ${get("name")}, ${get("phone")}`,
+        .join("\n")}\nTotal ${naira(total)}\n${place.label}: ${get("place")}\nName: ${get("name")}, ${get("phone")}${get("note") ? `\nNote: ${get("note")}` : ""}`,
     );
 
     setState({ status: "sending" });
     const result = await postNotify({
       type: "order",
-      lines: lines.map((l) => ({ id: l.id, qty: l.qty })),
+      lines: lines.map((l) => ({ id: l.id, qty: l.qty, price: l.price })),
       fulfilment: mode,
       place: get("place"),
       name: get("name"),
       phone: get("phone"),
       note: get("note") || undefined,
-      company: get("company"),
+      hp: get("hp"),
       elapsed: nowMs() - opened.current,
     });
 
     if (result.ok) {
       setState({ status: "sent", ref: result.ref });
       clearCart();
-    } else {
-      setState({ status: "failed", error: result.error });
+      return;
     }
+
+    let error = result.error;
+    const unavailable = result.unavailable ?? [];
+    const prices = result.prices ?? {};
+    const news = [
+      ...lines.filter((l) => unavailable.includes(l.id)).map((l) => `${l.name} is no longer available.`),
+      ...lines.filter((l) => l.id in prices).map((l) => `${l.name} is now ${naira(prices[l.id])}.`),
+    ];
+    if (news.length) error = `${news.join(" ")} Your order is updated. Check the total and send again.`;
+    // The prepared WhatsApp text lists the old cart, so it is withdrawn once the cart moves.
+    if (news.length || result.delivered) setFallback("");
+    reconcile([...unavailable, ...(result.delivered ?? [])], prices);
+    setState({ status: "failed", error });
   }
 
-  if (state.status === "sent" || state.status === "failed") {
+  if (state.status === "sent") {
     return (
       <Result
         state={state}
@@ -85,6 +97,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
   if (lines.length === 0) {
     return (
       <div className="plate p-10 text-center">
+        <Result state={state} whatsapp={whatsapp} fallbackText="" />
         <p className="display text-2xl text-ink">Nothing in your order yet</p>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-2">
           Add something from the kitchen, the bar or the laundry and it will show up here.
@@ -214,6 +227,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
             <Input
               type="tel"
               name="phone"
+              pattern="[\+0-9 \(\)\-]{7,25}"
               required
               minLength={7}
               maxLength={25}
@@ -224,7 +238,11 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
           </Field>
           <Field
             label="Anything else"
-            hint={laundryOnly ? "Starch the shirts, do not tumble dry." : "No pepper, extra ice, allergies."}
+            hint={
+              laundryOnly
+                ? "Starch the shirts, do not tumble dry."
+                : "No pepper, extra ice. For an allergy, please call the front desk."
+            }
           >
             <Textarea name="note" rows={3} maxLength={500} />
           </Field>
@@ -233,6 +251,12 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
         {/* the pill sets white-space:nowrap for its own sake; this span opts
             the label back out by inheritance, so a six-figure lounge total
             wraps instead of forcing the button wider than the phone */}
+        {state.status === "failed" ? (
+          <div className="mt-6">
+            <Result state={state} whatsapp={whatsapp} fallbackText={fallback} />
+          </div>
+        ) : null}
+
         <PillButton type="submit" disabled={state.status === "sending"} className="mt-7 w-full">
           <span className="whitespace-normal">
             {state.status === "sending"
@@ -245,6 +269,7 @@ export function CheckoutForm({ whatsapp }: { whatsapp: string }) {
           No payment here. It goes straight to the {laundryOnly ? "laundry" : "kitchen"} and you settle in
           person.
         </p>
+        <PrivacyNote />
       </form>
     </div>
   );

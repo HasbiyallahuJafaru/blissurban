@@ -77,6 +77,11 @@
     letter-spacing: -0.015em;
   }
 
+  /* Keyboard focus scrolls clear of the order bar instead of landing under it. */
+  html:has([data-cartbar]) {
+    scroll-padding-bottom: 6rem;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-gold-deep);
     outline-offset: 3px;

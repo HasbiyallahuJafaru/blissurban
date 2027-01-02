@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getLastModified } from "@/sanity/lib/fetch";
 import { SITE } from "@/lib/seo";
 
-const PAGES = ["", "/rooms", "/restaurant", "/lounge", "/laundry", "/car-hire"];
+const PAGES = ["", "/rooms", "/restaurant", "/lounge", "/laundry", "/car-hire", "/privacy"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const updated = await getLastModified();

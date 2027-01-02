@@ -33,3 +33,14 @@ export const nightsBetween = (from: string, to: string) => {
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   return Math.max(0, Math.round((b - a) / 86_400_000));
 };
+
+/** Today in Kaduna as yyyy-mm-dd. toISOString would still say yesterday until 1am there. */
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+
+export const addDays = (iso: string, n: number) => {
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(t) ? new Date(t + n * 86_400_000).toISOString().slice(0, 10) : iso;
+};
+
+/** A date that exists, so 2027-02-30 is refused. */
+export const isDay = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && addDays(iso, 0) === iso;

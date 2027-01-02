@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { asDate, asTime, naira, nightsBetween } from "@/lib/format";
+import { asDate, asTime, isDay, naira, nightsBetween, today } from "@/lib/format";
 import { priceList } from "@/sanity/lib/fetch";
 import { charges } from "@/sanity/lib/types";
 
@@ -26,34 +26,55 @@ const DESKS = Object.keys(DESK) as Desk[];
 
 const contact = {
   name: z.string().trim().min(2).max(80),
-  phone: z.string().trim().min(7).max(25),
+  phone: z
+    .string()
+    .trim()
+    .max(25)
+    .regex(/^\+?[\d\s()-]+$/)
+    .refine((s) => {
+      const digits = s.replace(/\D/g, "").length;
+      return digits >= 7 && digits <= 15;
+    }),
   note: z.string().trim().max(500).optional(),
   /**
    * Hidden field. Bots fill it, people never see it. Deliberately permissive:
    * rejecting it in the schema would answer 400 and tell a bot the field
    * matters. It is checked below and answered 200 instead.
    */
-  company: z.string().max(200).optional(),
+  hp: z.string().max(200).optional(),
   /** Milliseconds the form was open, measured by the client's own clock. */
   elapsed: z.number().nonnegative(),
 };
+
+const day = z.string().refine(isDay);
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/);
 
 const Payload = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("reservation"),
     roomId: z.string().min(1).max(120),
-    checkIn: z.string().max(20),
-    checkOut: z.string().max(20),
+    checkIn: day,
+    checkOut: day,
     // Generous, because the same form books the hall as well as a room.
     guests: z.number().int().min(1).max(1000),
     transfer: z.enum(["none", "arrival", "departure", "both"]).default("none"),
     transferPlace: z.string().trim().max(120).optional(),
-    transferTime: z.string().trim().max(40).optional(),
+    transferTime: clock.optional(),
     ...contact,
   }),
   z.object({
     type: z.literal("order"),
-    lines: z.array(z.object({ id: z.string().min(1).max(120), qty: z.number().int().min(1).max(50) })).min(1).max(60),
+    lines: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(120),
+          qty: z.number().int().min(1).max(50),
+          /** What the guest's cart showed, so a stale price is caught before it reaches the desk. */
+          price: z.number().optional(),
+        }),
+      )
+      .min(1)
+      .max(60),
     fulfilment: z.enum(["room", "table", "takeaway"]),
     place: z.string().trim().min(1).max(40),
     ...contact,
@@ -62,8 +83,8 @@ const Payload = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("transfer"),
     routeId: z.string().min(1).max(120),
-    date: z.string().max(20),
-    time: z.string().trim().min(1).max(20),
+    date: day,
+    time: clock,
     trip: z.enum(["oneWay", "return"]),
     pickup: z.string().trim().min(1).max(120),
     passengers: z.number().int().min(1).max(12),
@@ -150,6 +171,7 @@ async function sendToTelegram(text: string, threadId?: string) {
   const res = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "content-type": "application/json" },
+    signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({
       chat_id: CHAT_ID,
       text,
@@ -162,6 +184,9 @@ async function sendToTelegram(text: string, threadId?: string) {
   // actually meters: one submission can be one message or three.
   sent.push(Date.now());
 }
+
+const refuse = (error: string, status = 400, extra: object = {}) =>
+  NextResponse.json({ ok: false, error, ...extra }, { status });
 
 const stamp = () =>
   new Date().toLocaleString("en-NG", {
@@ -194,10 +219,20 @@ export async function POST(request: Request) {
   }
   const data = parsed.data;
 
-  // Honeypot filled, or submitted faster than a person can type: drop it, but
-  // answer 200 so a bot learns nothing from the response.
-  if (data.company || data.elapsed < 2500) {
+  // Honeypot filled: drop it, but answer 200 so a bot learns nothing.
+  if (data.hp) {
     return NextResponse.json({ ok: true, ref: ref() });
+  }
+  // A real guest with autofill can be this quick, so they are told, never
+  // shown a success for a request that went nowhere.
+  if (data.elapsed < 2500) {
+    return refuse("That was very quick. Check your details and press send again.");
+  }
+  if (data.type === "reservation" && data.transfer !== "none" && !data.transferPlace) {
+    return refuse("Tell the driver where to go.");
+  }
+  if (data.type === "transfer" && data.date < today()) {
+    return refuse("That date has passed. Pick another.");
   }
 
   const who =
@@ -207,12 +242,17 @@ export async function POST(request: Request) {
 
   const orderRef = ref();
   const prices = await priceList();
+  /** Cart lines already in a desk's thread, should a later message fail. */
+  const delivered: string[] = [];
 
   try {
     if (data.type === "reservation") {
       const room = prices.get(data.roomId);
-      if (!room) {
-        return NextResponse.json({ ok: false, error: "That room is no longer listed." }, { status: 400 });
+      if (room?.section !== "room") return refuse("That room is no longer listed.");
+      const hall = room.kind === "hall";
+      if (data.checkIn < today()) return refuse("That date has passed. Pick another.");
+      if (hall ? data.checkOut < data.checkIn : data.checkOut <= data.checkIn) {
+        return refuse(hall ? "The end date is before the event date." : "Check out must be after check in.");
       }
       const TRANSFER_LABEL = {
         arrival: "Pick up, to the hotel",
@@ -228,21 +268,19 @@ export async function POST(request: Request) {
             (data.transferTime ? `\n<b>When:</b> ${esc(asTime(data.transferTime))}` : "") +
             `\n<i>Fare quoted separately.</i>`;
 
-      const hall = room.kind === "hall";
-
       // The desk was handed a nightly rate and left to do the sum itself. It now
       // gets the multiplication too, so the figure the guest owes is on the
       // message rather than in somebody's head.
-      const nights = nightsBetween(data.checkIn, data.checkOut);
+      // The hall is hired by the day, both ends included, so one date is one day.
+      const nights = nightsBetween(data.checkIn, data.checkOut) + (hall ? 1 : 0);
       const unit = hall ? "day" : "night";
       const base = room.price * nights;
       const extra = charges(room.kind, data.guests, base);
-      const stay = nights
-        ? `\n<b>${hall ? "Days" : "Nights"}:</b> ${nights}` +
-          `\n<b>Rate:</b> ${naira(base)}  <i>(${nights} × ${naira(room.price)})</i>` +
-          extra.map((c) => `\n<b>${c.label}:</b> ${naira(c.amount)}`).join("") +
-          `\n<b>Total:</b> ${naira(base + extra.reduce((sum, c) => sum + c.amount, 0))}`
-        : `\n<b>Total:</b> <i>dates unclear, confirm with the guest</i>`;
+      const stay =
+        `\n<b>${hall ? "Days" : "Nights"}:</b> ${nights}` +
+        `\n<b>Rate:</b> ${naira(base)}  <i>(${nights} × ${naira(room.price)})</i>` +
+        extra.map((c) => `\n<b>${c.label}:</b> ${naira(c.amount)}`).join("") +
+        `\n<b>Total:</b> ${naira(base + extra.reduce((sum, c) => sum + c.amount, 0))}`;
 
       await sendToTelegram(
         `${hall ? "🏛 <b>HALL REQUEST</b>" : "🔑 <b>ROOM REQUEST</b>"} · ${orderRef}\n` +
@@ -288,18 +326,21 @@ export async function POST(request: Request) {
     }
 
     // Prices come from Sanity, never from the browser. Anything that is not an
-    // orderable line is dropped here rather than trusted: a room, a car hire
-    // route, or a dish the kitchen prices on the day has no business arriving
-    // as a cart line, whatever a crafted request claims.
-    const priced = data.lines.flatMap((l) => {
+    // orderable line, or whose price has moved since it went into the cart, is
+    // sent back for the guest to see. Nothing is dropped or repriced quietly.
+    const priced: { id: string; name: string; price: number; qty: number; section: Desk }[] = [];
+    const unavailable: string[] = [];
+    const changed: Record<string, number> = {};
+    for (const l of data.lines) {
       const found = prices.get(l.id);
-      if (!found || found.onRequest) return [];
-      return DESKS.includes(found.section as Desk)
-        ? [{ ...found, section: found.section as Desk, qty: l.qty, id: l.id }]
-        : [];
-    });
-    if (priced.length === 0) {
-      return NextResponse.json({ ok: false, error: "Those items are no longer available." }, { status: 400 });
+      if (!found || found.onRequest || !DESKS.includes(found.section as Desk)) unavailable.push(l.id);
+      else {
+        if (l.price !== undefined && l.price !== found.price) changed[l.id] = found.price;
+        priced.push({ id: l.id, name: found.name, price: found.price, qty: l.qty, section: found.section as Desk });
+      }
+    }
+    if (unavailable.length || Object.keys(changed).length) {
+      return refuse("Your order has changed. Check it and send again.", 409, { unavailable, prices: changed });
     }
 
     const where =
@@ -339,11 +380,19 @@ export async function POST(request: Request) {
           `\n<i>${stamp()}</i>`,
         topic,
       );
+      delivered.push(...lines.map((l) => l.id));
     }
 
     return NextResponse.json({ ok: true, ref: orderRef });
   } catch (err) {
     console.error("Telegram delivery failed:", err);
+    if (delivered.length) {
+      return refuse(
+        `Part of your order reached the desk, reference ${orderRef}. What is still in your cart did not.`,
+        502,
+        { delivered },
+      );
+    }
     return NextResponse.json(
       { ok: false, error: "We could not reach the front desk just now." },
       { status: 502 },

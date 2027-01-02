@@ -12,7 +12,7 @@ export function CartBar() {
   if (count === 0) return null;
 
   return (
-    <div className="on-ink sticky bottom-0 z-40 mt-16">
+    <div data-cartbar className="on-ink sticky bottom-0 z-40 mt-16">
       <Link
         href="/cart"
         className="mx-auto flex max-w-380 items-center justify-between gap-4 px-5 py-4 lg:px-12"
